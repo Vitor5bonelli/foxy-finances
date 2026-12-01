@@ -88,7 +88,7 @@ export async function replaceAll(data: AppData): Promise<void> {
     const ss = t.objectStore('settings');
     pending.push(ss.clear(), ss.put(data.settings, SETTINGS_KEY));
   } catch (e) {
-
+    for (const p of pending) p.catch(() => undefined);
     t.abort();
     await t.done.catch(() => undefined);
     throw e;
