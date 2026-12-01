@@ -125,6 +125,7 @@ export const t = {
     billPayment: "Pagamento de fatura",
     transferTo: (from: string, to: string) => `${from} → ${to}`,
     edit: "Editar lançamento",
+    remove: "Excluir",
     description: "Descrição",
     date: "Data",
     category2: "Categoria",

@@ -1,0 +1,22 @@
+.f-tx { display: flex; flex-direction: column; gap: 12px; }
+.f-tx-search { border-radius: var(--radius-lg); }
+.f-tx-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
+.f-tx-chips .f-chip { flex: none; }
+.f-tx-day { margin-top: 6px; }
+.f-tx-day-head {
+  display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 6px;
+  font-size: 0.8rem; font-weight: 700; letter-spacing: 0.04em; color: var(--text-muted); text-transform: uppercase;
+}
+.f-tx-day-head .f-amount { font-size: 0.85rem; }
+.f-tx-list { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 4px 14px; }
+.f-tx-list > .f-li + .f-li { border-top: 1px solid var(--border); }
+.f-tx-right { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.f-tx-badges { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
+.f-badge {
+  padding: 1px 8px; border-radius: 999px; font-size: 0.7rem; font-weight: 600; white-space: nowrap;
+  background: var(--surface-2); color: var(--text-muted);
+}
+.f-badge-warn { color: var(--warning); }
+.f-scope { display: flex; flex-direction: column; gap: 12px; }
+.f-scope-actions, .f-edit-actions { display: flex; gap: 10px; }
+.f-scope-actions > *, .f-edit-actions > * { flex: 1; }

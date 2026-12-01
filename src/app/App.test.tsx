@@ -1,9 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { cleanup, fireEvent, render, screen } from '@testing-library/preact';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from './App';
 import { navigate, normalizePath, quickAddOpen, route } from './router';
 import { needRefresh } from './pwa';
-import { data } from '../state/store';
+import { data, loadError } from '../state/store';
 import { createSeedData } from '../storage/seed';
 import { newId } from '../domain/ids';
 
@@ -15,6 +15,7 @@ function setOnboarded(done: boolean) {
 beforeEach(() => {
   setOnboarded(true);
   quickAddOpen.value = false;
+  loadError.value = null;
   needRefresh.value = false;
   navigate('/');
 });
@@ -59,5 +60,22 @@ describe('App shell', () => {
     needRefresh.value = true;
     render(<App />);
     expect(screen.getByText('Nova versão disponível — Atualizar')).toBeTruthy();
+  });
+
+  it('renders the dashboard at / and the extrato at /extrato', () => {
+    render(<App />);
+    expect(screen.getByTestId('hero')).toBeTruthy();
+    cleanup();
+    navigate('/extrato');
+    render(<App />);
+    expect(screen.getByRole('searchbox')).toBeTruthy();
+  });
+
+  it('shows a full-screen error without nav when loading failed', () => {
+    loadError.value = 'Não foi possível carregar os dados.';
+    render(<App />);
+    expect(screen.getByRole('alert').textContent).toContain('Não foi possível carregar os dados.');
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Adicionar' })).toBeNull();
   });
 });
