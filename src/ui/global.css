@@ -1,3 +1,5 @@
+/* first-paint fallback before applyTheme runs */
+:root { --bg: #16130f; --text: #f6efe6; }
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { -webkit-text-size-adjust: 100%; }
 body {
@@ -14,7 +16,7 @@ body {
 button, input, select, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
 button:disabled { opacity: 0.45; cursor: default; }
-input, select, textarea {
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]), select, textarea {
   width: 100%; min-height: 48px; padding: 10px 14px;
   background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md);
 }
@@ -115,6 +117,7 @@ h1, h2, h3 { line-height: 1.2; }
 /* sheet + dialog */
 .f-sheet-root { position: fixed; inset: 0; z-index: 50; pointer-events: none; }
 .f-sheet-root.open { pointer-events: auto; }
+.f-sheet-root.hidden { visibility: hidden; }
 .f-overlay { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.55); opacity: 0; transition: opacity 0.2s ease; }
 .f-sheet-root.open .f-overlay, .f-overlay.show { opacity: 1; }
 .f-sheet {
@@ -135,3 +138,42 @@ h1, h2, h3 { line-height: 1.2; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* quick add */
+.f-qa-amount { text-align: center; padding: 14px 0 12px; }
+.f-cat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.f-cat {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 68px; padding: 8px 2px;
+  border-radius: var(--radius-md); background: var(--surface-2); border: 2px solid transparent; font-size: 0.72rem; font-weight: 600;
+  transition: transform 0.12s ease;
+}
+.f-cat:active { transform: scale(0.95); }
+.f-cat.sel { border-color: var(--primary); }
+.f-cat-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.f-chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.f-stepper { display: flex; align-items: center; gap: 6px; }
+.f-stepper .f-icon-btn { background: var(--surface-2); color: var(--text); font-size: 1.4rem; font-weight: 700; }
+.f-stepper-value { min-width: 3ch; text-align: center; font-size: 1.1rem; }
+.f-stepper-preview { margin-left: auto; display: flex; flex-direction: column; align-items: flex-end; font-weight: 700; }
+.f-stepper-preview small { font-weight: 500; color: var(--text-muted); }
+.f-qa-save { position: sticky; bottom: 0; padding-top: 10px; background: var(--surface); }
+.f-toast { position: fixed; left: 16px; right: 16px; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 70; pointer-events: none; }
+.f-toast .f-banner { margin: 0; box-shadow: var(--shadow); }
+
+/* app shell */
+.f-main { padding: 16px 16px calc(96px + env(safe-area-inset-bottom)); max-width: 640px; margin: 0 auto; }
+.f-nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 40; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+  background: var(--surface); border-top: 1px solid var(--border); padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+}
+.f-nav a {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
+  color: var(--text-muted); font-size: 0.72rem; font-weight: 600; text-decoration: none;
+}
+.f-nav a[aria-current=page] { color: var(--primary); }
+.f-nav-add {
+  justify-self: center; display: grid; place-items: center; width: 60px; height: 60px; margin-top: -22px; border-radius: 50%;
+  background: var(--primary); color: var(--primary-contrast); box-shadow: var(--shadow); transition: transform 0.12s ease;
+}
+.f-nav-add:active { transform: scale(0.92); }
+.f-update { position: fixed; left: 12px; right: 12px; top: calc(8px + env(safe-area-inset-top)); z-index: 80; }

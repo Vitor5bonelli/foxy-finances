@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/preact';
+import { act, fireEvent, render, screen } from '@testing-library/preact';
 import { describe, expect, it, vi } from 'vitest';
 import { Keypad } from './Keypad';
 import { Donut } from './Donut';
@@ -6,6 +6,7 @@ import { ProgressBar } from './ProgressBar';
 import { MonthPicker } from './MonthPicker';
 import { Sheet } from './Sheet';
 import { AmountDisplay } from './AmountDisplay';
+import { Field } from './Field';
 import { BarChart } from './BarChart';
 import { ConfirmDialog } from './ConfirmDialog';
 import { MAX_CENTS } from '../domain/money';
@@ -110,5 +111,33 @@ describe('ConfirmDialog', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
     expect(onConfirm).toHaveBeenCalled();
     expect(onCancel).toHaveBeenCalled();
+  });
+});
+
+describe('UI kit fixes', () => {
+  it('Sheet closes on Escape, has no empty heading and keeps children until the transition ends', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    const { rerender, container } = render(<Sheet open onClose={onClose}>contéudo</Sheet>);
+    expect(container.querySelector('h2')).toBeNull();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalled();
+    rerender(<Sheet open={false} onClose={onClose}>contéudo</Sheet>);
+    expect(container.textContent).toContain('contéudo');
+    act(() => { vi.advanceTimersByTime(350); });
+    expect(container.textContent).not.toContain('contéudo');
+    expect(container.querySelector('.f-sheet-root.hidden')).toBeTruthy();
+    vi.useRealTimers();
+  });
+
+  it('Field does not wrap children in a label', () => {
+    const { container } = render(<Field label="X" id="x"><button type="button">a</button></Field>);
+    expect(container.querySelector('label button')).toBeNull();
+    expect(container.querySelector('label')?.getAttribute('for')).toBe('x');
+  });
+
+  it('AmountDisplay shows a dash for non-finite values', () => {
+    const { container } = render(<AmountDisplay cents={NaN} />);
+    expect(container.textContent).toBe('—');
   });
 });
