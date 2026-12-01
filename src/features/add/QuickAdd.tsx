@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useEffect, useRef, useState } from 'preact/hooks';
 import { AmountDisplay, Banner, Button, Chip, Field, Icon, Keypad, SegmentedControl, Sheet } from '../../ui';
 import { quickAddOpen, quickAddPrefill } from '../../app/router';
 import { addExpense, addIncome, addTransfer } from '../../state/actions';
@@ -40,6 +40,7 @@ export function QuickAdd() {
   const [toast, setToast] = useState(false);
   const [error, setError] = useState(false);
   const [saving, setSaving] = useState(false);
+  const inFlight = useRef(false);
   const patch = (p: Partial<Form>) => setForm((f) => ({ ...f, ...p }));
 
   // Fresh form (honouring any prefill) every time the sheet opens.
@@ -65,7 +66,8 @@ export function QuickAdd() {
   const close = () => { quickAddOpen.value = false; };
 
   const save = async () => {
-    if (!valid || saving) return;
+    if (!valid || inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     setError(false);
     const description = form.description.trim() || undefined;
@@ -87,6 +89,7 @@ export function QuickAdd() {
     } catch {
       setError(true);
     } finally {
+      inFlight.current = false;
       setSaving(false);
     }
   };

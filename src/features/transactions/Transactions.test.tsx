@@ -80,4 +80,100 @@ describe('Transactions', () => {
     fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Excluir' }));
     await waitFor(() => expect(data.value.transactions.some((t) => t.id === 'b')).toBe(false));
   });
+
+  describe('installments', () => {
+    const amountsOf = () => data.value.transactions.filter((x) => x.installment).sort((a, b) => a.installment!.index - b.installment!.index).map((x) => x.amount);
+
+    function group(amounts: number[], paidFirst = false) {
+      const d = createSeedData(newId);
+      const card = d.cards[0];
+      const total = amounts.reduce((a, b) => a + b, 0);
+      const txs: Transaction[] = amounts.map((amount, i) => ({
+        id: 'i' + (i + 1), type: 'expense', amount, date: '2026-12-01', categoryId: d.categories[0].id, description: 'TV', method: 'credit',
+        cardId: card.id, billMonth: ['2026-12', '2027-01', '2027-02'][i], createdAt: i,
+        installment: { groupId: 'g', index: i + 1, count: amounts.length, totalAmount: total },
+      }));
+      if (paidFirst) txs.push({ id: 'pay', type: 'transfer', amount: amounts[0], date: '2026-12-01', accountId: d.accounts[0].id, cardId: card.id, billMonth: '2026-12', createdAt: 99 });
+      data.value = { ...d, transactions: txs };
+    }
+    const openRow = (label: string) => fireEvent.click(screen.getByText(label).closest('button')!);
+    const sheet = () => screen.getByRole('dialog', { name: 'Editar lançamento' });
+    const clear = (n: number) => { for (let i = 0; i < n; i++) fireEvent.click(within(sheet()).getByRole('button', { name: 'Apagar' })); };
+    const press = (digits: string) => { for (const dg of digits) fireEvent.click(within(sheet()).getByRole('button', { name: dg })); };
+    const save = () => fireEvent.click(within(sheet()).getByRole('button', { name: 'Salvar' }));
+    const choose = (name: string) => fireEvent.click(within(sheet()).getByRole('button', { name }));
+
+    it('Só esta changes one installment only', async () => {
+      group([3334, 3333, 3333]);
+      render(<Transactions />);
+      openRow('2/3');
+      clear(1); press('5');
+      save(); choose('Só esta');
+      await waitFor(() => expect(amountsOf()).toEqual([3334, 3335, 3333]));
+    });
+
+    it('Todas on a fresh group rebuilds every installment', async () => {
+      group([3334, 3333, 3333]);
+      render(<Transactions />);
+      openRow('2/3');
+      clear(1); press('4');
+      save(); choose('Todas');
+      await waitFor(() => expect(amountsOf()).toEqual([3334, 3334, 3334]));
+    });
+
+    it('Todas gives 1000 in 3x the new per-installment value with remainder handled', async () => {
+      group([334, 333, 333]);
+      render(<Transactions />);
+      openRow('2/3');
+      clear(1); press('4');
+      save(); choose('Todas');
+      await waitFor(() => expect(amountsOf()).toEqual([334, 334, 334]));
+    });
+
+    it('Todas keeps installments on a paid bill and applies the value to open ones', async () => {
+      group([3334, 3333, 3333], true);
+      render(<Transactions />);
+      openRow('2/3');
+      clear(4); press('3500');
+      save(); choose('Todas');
+      await waitFor(() => expect(amountsOf()).toEqual([3334, 3500, 3500]));
+    });
+
+    it('blocks Todas when the edited installment is on a paid bill and its amount changed', () => {
+      group([3334, 3333, 3333], true);
+      render(<Transactions />);
+      openRow('1/3');
+      clear(1);
+      save();
+      expect((within(sheet()).getByRole('button', { name: 'Todas' }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    it('delete scope Só esta removes one installment', async () => {
+      group([3334, 3333, 3333]);
+      render(<Transactions />);
+      openRow('2/3');
+      fireEvent.click(within(sheet()).getByRole('button', { name: 'Excluir' }));
+      expect(screen.getByText('Excluir só esta parcela ou todas?')).toBeTruthy();
+      choose('Só esta');
+      await waitFor(() => expect(amountsOf()).toEqual([3334, 3333]));
+    });
+
+    it('delete scope Todas removes the whole group', async () => {
+      group([3334, 3333, 3333]);
+      render(<Transactions />);
+      openRow('2/3');
+      fireEvent.click(within(sheet()).getByRole('button', { name: 'Excluir' }));
+      choose('Todas');
+      await waitFor(() => expect(amountsOf()).toEqual([]));
+    });
+
+    it('shows the action error in a Banner instead of crashing', async () => {
+      setup();
+      render(<Transactions />);
+      fireEvent.click(screen.getByText('Almoço'));
+      data.value = { ...data.value, transactions: [] };
+      save();
+      await waitFor(() => expect(within(sheet()).getByRole('alert').textContent).toBe('Lançamento não encontrado.'));
+    });
+  });
 });

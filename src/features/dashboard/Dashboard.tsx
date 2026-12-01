@@ -53,7 +53,7 @@ export function Dashboard() {
 
       <section class="f-hero" data-testid="hero" aria-label={T.hero}>
         <span class="f-hero-label">{T.hero}</span>
-        <AmountDisplay cents={sts.total} tone={sts.total >= 0 ? 'income' : 'expense'} big />
+        <AmountDisplay cents={sts.total} tone={sts.total > 0 ? 'income' : sts.total < 0 ? 'expense' : 'neutral'} big />
         <dl class="f-hero-lines">
           <div><dt>{T.received}</dt><dd>{formatBRL(sts.incomeReceived)}</dd></div>
           <div><dt>{T.expected}</dt><dd>{formatBRL(sts.expectedIncome)}</dd></div>

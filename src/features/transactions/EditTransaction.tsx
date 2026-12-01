@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import { AmountDisplay, Banner, Button, ConfirmDialog, Field, Icon, Keypad, Sheet } from '../../ui';
 import { deleteTransaction, updateTransaction } from '../../state/actions';
-import { data } from '../../state/store';
+import { data, today } from '../../state/store';
 import { sortCategories } from '../../state/selectors';
+import { billStatus } from '../../domain/bills';
 import { MAX_CENTS } from '../../domain/money';
 import type { Cents, Transaction } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
@@ -10,33 +11,38 @@ import { t } from '../../i18n/pt-BR';
 type Scope = 'one' | 'all';
 type Ask = 'save' | 'delete' | null;
 
+/** Closed sheet when nothing is selected; otherwise a form keyed by transaction so state starts from the data. */
 export function EditTransaction({ tx, onClose }: { tx: Transaction | null; onClose: () => void }) {
-  const [amount, setAmount] = useState<Cents>(0);
-  const [categoryId, setCategoryId] = useState('');
-  const [description, setDescription] = useState('');
-  const [date, setDate] = useState('');
+  if (!tx) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
+  return <EditForm key={tx.id} tx={tx} onClose={onClose} />;
+}
+
+/** Installments of the group whose bill is already paid (kept untouched by a group edit). */
+function paidInGroup(tx: Transaction): { paidSum: Cents; unpaid: number; selfPaid: boolean } {
+  const d = data.value;
+  const card = d.cards.find((c) => c.id === tx.cardId);
+  const group = d.transactions.filter((x) => x.installment?.groupId === tx.installment?.groupId);
+  const isPaid = (x: Transaction) => !!card && !!x.billMonth && billStatus(d.transactions, card, x.billMonth, today.value) === 'paga';
+  const paid = group.filter(isPaid);
+  return { paidSum: paid.reduce((s, x) => s + x.amount, 0), unpaid: group.length - paid.length, selfPaid: isPaid(tx) };
+}
+
+function EditForm({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
+  const [amount, setAmount] = useState<Cents>(tx.amount);
+  const [categoryId, setCategoryId] = useState(tx.categoryId ?? '');
+  const [description, setDescription] = useState(tx.description ?? '');
+  const [date, setDate] = useState(tx.date);
   const [error, setError] = useState('');
   const [ask, setAsk] = useState<Ask>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    if (!tx) return;
-    setAmount(tx.amount);
-    setCategoryId(tx.categoryId ?? '');
-    setDescription(tx.description ?? '');
-    setDate(tx.date);
-    setError('');
-    setAsk(null);
-    setConfirmDelete(false);
-  }, [tx?.id]);
-
-  if (!tx) return <Sheet open={false} onClose={onClose}>{null}</Sheet>;
-
   const isTransfer = tx.type === 'transfer';
   const categories = sortCategories(data.value.categories.filter((c) => c.kind === tx.type && (!c.archived || c.id === tx.categoryId)));
   const valid = amount > 0 && amount <= MAX_CENTS && !!date && (isTransfer || !!categoryId);
   const tone = tx.type === 'income' ? 'income' : tx.type === 'expense' ? 'expense' : 'neutral';
+  const amountChanged = amount !== tx.amount;
+  const blockAll = ask === 'save' && !!tx.installment && amountChanged && paidInGroup(tx).selfPaid;
 
   const run = async (job: () => Promise<void>) => {
     if (busy) return;
@@ -47,23 +53,28 @@ export function EditTransaction({ tx, onClose }: { tx: Transaction | null; onClo
       onClose();
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : t.transactions.saveError);
-    } finally {
       setBusy(false);
       setAsk(null);
       setConfirmDelete(false);
     }
   };
 
-  const save = (scope: Scope) => run(() => {
-    const patch: Partial<Transaction> = { description: description.trim(), date };
+  const save = (scope: Scope) => run(async () => {
+    const patch: Partial<Transaction> = { description: description.trim() };
     if (!isTransfer) patch.categoryId = categoryId;
-    // "Todas": the action reads `amount` as the new group total, so scale the edited installment value.
     if (scope === 'all' && tx.installment) {
-      if (amount !== tx.amount) patch.amount = amount * tx.installment.count;
+      // The action reads `amount` as the new group total: paid installments stay, every open one gets `amount`.
+      if (amountChanged) {
+        const { paidSum, unpaid } = paidInGroup(tx);
+        const total = paidSum + amount * unpaid;
+        if (total > MAX_CENTS) throw new Error(t.transactions.totalTooBig);
+        patch.amount = total;
+      }
     } else {
       patch.amount = amount;
+      patch.date = date;
     }
-    return updateTransaction(tx.id, patch, scope);
+    await updateTransaction(tx.id, patch, scope);
   });
   const remove = (scope: Scope) => run(() => deleteTransaction(tx.id, scope));
 
@@ -99,10 +110,11 @@ export function EditTransaction({ tx, onClose }: { tx: Transaction | null; onClo
         {error && <Banner tone="danger">{error}</Banner>}
         {ask ? (
           <div class="f-scope">
-            <p>{t.transactions.installmentAsk}</p>
+            <p>{ask === 'save' ? t.transactions.installmentSaveAsk : t.transactions.installmentDeleteAsk}</p>
+            {blockAll && <p class="f-muted">{t.transactions.paidAllBlocked}</p>}
             <div class="f-scope-actions">
               <Button variant="ghost" disabled={busy} onClick={() => choose('one')}>{t.transactions.onlyThis}</Button>
-              <Button variant={ask === 'delete' ? 'danger' : 'primary'} disabled={busy} onClick={() => choose('all')}>{t.transactions.allInstallments}</Button>
+              <Button variant={ask === 'delete' ? 'danger' : 'primary'} disabled={busy || blockAll} onClick={() => choose('all')}>{t.transactions.allInstallments}</Button>
               <Button variant="ghost" onClick={() => setAsk(null)}>{t.common.cancel}</Button>
             </div>
           </div>

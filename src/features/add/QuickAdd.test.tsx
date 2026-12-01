@@ -57,6 +57,20 @@ describe('QuickAdd', () => {
     expect(screen.getByTestId('qa-amount').textContent).toContain('0,00');
   });
 
+  it('ignores a second tap in the same frame (single save)', async () => {
+    let release!: () => void;
+    vi.mocked(addExpense).mockImplementationOnce(() => new Promise<void>((r) => { release = r; }));
+    render(<QuickAdd />);
+    press('2500');
+    fireEvent.click(screen.getByRole('button', { name: /Alimentação/ }));
+    const btn = saveBtn();
+    btn.click();
+    btn.click();
+    release();
+    await waitFor(() => expect(quickAddOpen.value).toBe(false));
+    expect(addExpense).toHaveBeenCalledTimes(1);
+  });
+
   it('previews installments and the bill month for credit', () => {
     render(<QuickAdd />);
     press('9000');
