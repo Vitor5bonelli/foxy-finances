@@ -20,20 +20,42 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
+const TX_TYPES = ['expense', 'income', 'transfer'];
+const hasId = (x: unknown) => isObject(x) && typeof x.id === 'string';
+
+function validDate(s: unknown): boolean {
+  if (typeof s !== 'string' || !DATE_RE.test(s)) return false;
+  const m = Number(s.slice(5, 7));
+  const d = Number(s.slice(8, 10));
+  return m >= 1 && m <= 12 && d >= 1 && d <= 31;
+}
+
 function hasValidShape(d: unknown): boolean {
   if (!isObject(d)) return false;
   for (const k of ARRAY_KEYS) if (!Array.isArray(d[k])) return false;
   if (!isObject(d.settings)) return false;
+  for (const k of ['accounts', 'cards', 'categories', 'recurring', 'goals', 'goalContributions'] as const) {
+    if (!(d[k] as unknown[]).every(hasId)) return false;
+  }
+  if (!(d.budgets as unknown[]).every((b) => isObject(b) && typeof b.categoryId === 'string' && Number.isSafeInteger(b.monthlyLimit))) return false;
   return (d.transactions as unknown[]).every(
-    (t) => isObject(t) && typeof t.id === 'string' && Number.isInteger(t.amount) && typeof t.date === 'string' && DATE_RE.test(t.date),
+    (t) =>
+      isObject(t) &&
+      typeof t.id === 'string' &&
+      TX_TYPES.includes(t.type as string) &&
+      typeof t.createdAt === 'number' &&
+      Number.isSafeInteger(t.amount) &&
+      validDate(t.date),
   );
 }
 
 /** Upgrades data from an older schema version to the current one. v1 is the identity. */
 export function migrate(raw: unknown, fromVersion: number): AppData {
   switch (fromVersion) {
-    default:
+    case 1:
       return raw as AppData;
+    default:
+      throw new Error(`Unsupported schema version ${fromVersion}`);
   }
 }
 

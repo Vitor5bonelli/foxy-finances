@@ -42,7 +42,8 @@ describe('backup', () => {
     expect(parseBackup('{"app":"other"}')).toEqual({ ok: false, error: 'not_foxy' });
     expect(parseBackup('null')).toEqual({ ok: false, error: 'not_foxy' });
     expect(parseBackup(env({ schemaVersion: 2, data: sample() }))).toEqual({ ok: false, error: 'newer_version' });
-    const { transactions: _t, ...missing } = sample();
+    const missing: Partial<AppData> = sample();
+    delete missing.transactions;
     expect(parseBackup(env({ data: missing }))).toEqual({ ok: false, error: 'bad_shape' });
     const bad = sample(); bad.transactions[0].amount = 12.5;
     expect(parseBackup(env({ data: bad }))).toEqual({ ok: false, error: 'bad_shape' });
@@ -50,6 +51,15 @@ describe('backup', () => {
     expect(parseBackup(env({ data: bad2 }))).toEqual({ ok: false, error: 'bad_shape' });
     expect(parseBackup(env({ data: { ...sample(), settings: null } }))).toEqual({ ok: false, error: 'bad_shape' });
     expect(parseBackup(env({}))).toEqual({ ok: false, error: 'bad_shape' });
+    const mut = (f: (d: AppData) => void) => { const d = sample(); f(d); return parseBackup(env({ data: d })); };
+    const BAD = { ok: false, error: 'bad_shape' };
+    expect(mut((d) => { (d.accounts as unknown[]).push(null); })).toEqual(BAD);
+    expect(mut((d) => { d.budgets.push({ monthlyLimit: 100 } as never); })).toEqual(BAD);
+    expect(mut((d) => { (d.transactions[0] as { type: string }).type = 'loan'; })).toEqual(BAD);
+    expect(mut((d) => { (d.transactions[0] as { createdAt: unknown }).createdAt = 'x'; })).toEqual(BAD);
+    expect(mut((d) => { d.transactions[0].amount = 1e300; })).toEqual(BAD);
+    expect(mut((d) => { d.transactions[0].date = '2026-13-45'; })).toEqual(BAD);
+    expect(parseBackup(env({ data: [] }))).toEqual(BAD);
   });
   it('migrate v1 is identity', () => {
     const d = sample();
