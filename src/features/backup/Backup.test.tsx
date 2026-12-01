@@ -65,11 +65,48 @@ describe('Backup', () => {
     expect(restoreFromText).toHaveBeenCalledTimes(1);
   });
 
-  it('exports via download fallback and records lastBackupAt', async () => {
+  it('exports via download fallback, revoking the URL only after ~10 s', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      render(<Backup />);
+      fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }));
+      await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ lastBackupAt: expect.any(Number) }));
+      vi.advanceTimersByTime(5000);
+      expect(URL.revokeObjectURL).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(6000);
+      expect(URL.revokeObjectURL).toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('shares when possible and records lastBackupAt', async () => {
+    const share = vi.fn(async () => {});
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
     render(<Backup />);
     fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }));
     await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ lastBackupAt: expect.any(Number) }));
-    await waitFor(() => expect(URL.revokeObjectURL).toHaveBeenCalled());
+    expect(share).toHaveBeenCalledWith(expect.objectContaining({ title: 'Foxy Finances' }));
+    expect(URL.createObjectURL).not.toHaveBeenCalled();
+  });
+
+  it('falls back to download when sharing fails for a non-abort reason', async () => {
+    const share = vi.fn(async () => { throw new DOMException('nope', 'NotAllowedError'); });
+    Object.defineProperty(navigator, 'canShare', { value: () => true, configurable: true });
+    Object.defineProperty(navigator, 'share', { value: share, configurable: true });
+    render(<Backup />);
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar backup' }));
+    await waitFor(() => expect(updateSettings).toHaveBeenCalledWith({ lastBackupAt: expect.any(Number) }));
+    expect(URL.createObjectURL).toHaveBeenCalled();
+  });
+
+  it('maps newer_version and bad_shape', async () => {
+    render(<Backup />);
+    pick('{"app":"foxy-finances","schemaVersion":99,"data":{}}');
+    await screen.findByText('Backup de uma versão mais nova — atualize o app');
+    pick('{"app":"foxy-finances","schemaVersion":1,"data":{}}');
+    await screen.findByText('Backup corrompido ou incompleto');
   });
 
   it('does not record lastBackupAt when the share is cancelled', async () => {
@@ -90,5 +127,14 @@ describe('Backup', () => {
     expect(wipeAll).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Apagar tudo' }));
     await waitFor(() => expect(wipeAll).toHaveBeenCalledTimes(1));
+  });
+
+  it('shows an error banner when wiping fails', async () => {
+    vi.mocked(wipeAll).mockRejectedValueOnce(new Error('x'));
+    render(<Backup />);
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar todos os dados' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Apagar tudo' }));
+    await screen.findByText('Não foi possível apagar os dados. Tente novamente.');
   });
 });

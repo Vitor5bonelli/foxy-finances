@@ -108,12 +108,13 @@ export function Onboarding() {
   });
 
   const saveSalary = () => run(async () => {
-    const category = d.categories.find((c) => c.kind === 'income' && c.name === 'Salário');
+    const incomes = d.categories.filter((c) => c.kind === 'income' && !c.archived);
+    const category = incomes.find((c) => c.name === 'Salário') ?? incomes[0];
     const bank = accounts.find((a) => a.type === 'bank') ?? accounts[0];
     if (!category || !bank) return;
     await upsertRecurring({
       id: newId(), type: 'income', amount: salary, categoryId: category.id, method: 'pix_debit', accountId: bank.id,
-      dayOfMonth: salaryDay, description: 'Salário', active: true, expected: true, skipped: [],
+      dayOfMonth: salaryDay, description: T.salaryDescription, active: true, expected: true, skipped: [],
     });
   });
 

@@ -9,20 +9,12 @@ import { t } from '../../i18n/pt-BR';
 
 const T = t.backup;
 
+const REVOKE_MS = 10_000;
+
 type Notice = { tone: 'success' | 'danger' | 'info'; text: string } | null;
 interface Pending { text: string; counts: { transactions: number; categories: number; goals: number; recurring: number } }
 
-/** Shares the file when the browser can, otherwise downloads it. Resolves false when the user cancelled the share. */
-async function deliver(file: File): Promise<boolean> {
-  if (navigator.canShare?.({ files: [file] })) {
-    try {
-      await navigator.share({ files: [file], title: 'Foxy Finances' });
-      return true;
-    } catch (e) {
-      if (e instanceof DOMException && e.name === 'AbortError') return false;
-      throw e;
-    }
-  }
+function download(file: File): void {
   const url = URL.createObjectURL(file);
   const a = document.createElement('a');
   a.href = url;
@@ -30,7 +22,20 @@ async function deliver(file: File): Promise<boolean> {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
+  setTimeout(() => URL.revokeObjectURL(url), REVOKE_MS);
+}
+
+/** Shares when the browser can, otherwise (or if sharing fails) downloads. Resolves false when the user cancelled the share. */
+async function deliver(file: File): Promise<boolean> {
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: T.shareTitle });
+      return true;
+    } catch (e) {
+      if (e instanceof DOMException && e.name === 'AbortError') return false;
+    }
+  }
+  download(file);
   return true;
 }
 
@@ -80,19 +85,25 @@ export function Backup() {
     el.value = '';
     if (!file) return;
     setNotice(null);
-    const text = await file.text();
-    const r = parseBackup(text);
-    if (!r.ok) {
-      setNotice({ tone: 'danger', text: T.errors[r.error] });
-      return;
+    try {
+      const text = await file.text();
+      const r = parseBackup(text);
+      if (!r.ok) {
+        setNotice({ tone: 'danger', text: T.errors[r.error] });
+        return;
+      }
+      setPending({ text, counts: r.counts });
+    } catch {
+      setNotice({ tone: 'danger', text: T.errors.invalid_json });
     }
-    setPending({ text, counts: r.counts });
   };
 
   const confirmRestore = async () => {
     if (!pending) return;
+    if (busy) return;
     const text = pending.text;
     setPending(null);
+    setBusy(true);
     try {
       const r = await restoreFromText(text);
       if (!r.ok) {
@@ -102,14 +113,21 @@ export function Backup() {
       applyTheme(getTheme(data.value.settings.themeId));
       setNotice({ tone: 'success', text: T.restored });
     } catch {
-      setNotice({ tone: 'danger', text: T.errors.bad_shape });
+      setNotice({ tone: 'danger', text: T.restoreError });
+    } finally {
+      setBusy(false);
     }
   };
 
   const confirmWipe = async () => {
     setWipeStep(0);
-    await wipeAll();
-    applyTheme(getTheme('raposa'));
+    try {
+      await wipeAll();
+      applyTheme(getTheme('raposa'));
+      setNotice({ tone: 'success', text: T.wiped });
+    } catch {
+      setNotice({ tone: 'danger', text: T.wipeError });
+    }
   };
 
   const persist = s.persistGranted === true ? T.persistYes : s.persistGranted === false ? T.persistNo : T.persistUnknown;

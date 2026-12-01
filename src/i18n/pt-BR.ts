@@ -209,6 +209,10 @@ export const t = {
     wipeText2: 'Tem certeza? Esta ação não pode ser desfeita. Faça um backup antes.',
     wipeContinue: 'Continuar',
     wipeFinal: 'Apagar tudo',
+    wiped: 'Todos os dados foram apagados',
+    wipeError: 'Não foi possível apagar os dados. Tente novamente.',
+    restoreError: 'Não foi possível restaurar o backup. Tente novamente.',
+    shareTitle: 'Foxy Finances',
   },
   onboarding: {
     skip: 'Pular',
@@ -236,6 +240,7 @@ export const t = {
     increase: 'Aumentar',
     done: 'Pronto',
     tapToEdit: 'Toque para informar',
+    salaryDescription: 'Salário',
     saveError: 'Não foi possível salvar. Tente novamente.',
   },
   more: {},
