@@ -356,7 +356,7 @@ export function wipeAll(): Promise<void> // replaceAll(createSeedData(newId))
   - **Review Focus 2:** `restoreFromText('{bad')` → `{ok:false}` and `data.value.transactions` unchanged and DB unchanged.
   - `restoreFromText(valid)` replaces data, `settings.lastBackupAt` set.
   - **Review Focus 5:** `deleteCategory` of a category used by a transaction → `'in_use'`, category still present; unused → `'deleted'`.
-  - `recalcOpenBills` after changing closing day 3→10 moves a `'2026-12-05'` purchase from `'2027-01'` to `'2026-12'` when that bill is still open.
+  - `recalcOpenBills` after changing card from closing 3/due 10 to closing 10/due 17 moves a `'2026-12-05'` purchase from `'2027-01'` to `'2026-12'` when that bill is still open (today `'2026-12-06'`).
 - [ ] **Step 2:** FAIL. **Step 3:** Implement. **Step 4:** PASS (`npm test`).
 - [ ] **Step 5:** Commit `feat(state): signals store and actions`.
 
