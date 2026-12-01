@@ -1,0 +1,18 @@
+.fs-stats { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.fs-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
+.fs-center-amount { font-weight: 700; font-size: 1.05rem; }
+.fs-center-label { font-size: 0.75rem; color: var(--text-muted); }
+.fs-right { display: flex; flex-direction: column; align-items: flex-end; font-size: 0.8rem; color: var(--text-muted); }
+.fs-delta { font-weight: 600; }
+.fs-delta-up { color: var(--expense); }
+.fs-delta-down { color: var(--income); }
+.fs-legend { display: flex; gap: 16px; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; }
+.fs-savings { display: flex; margin-top: 10px; }
+.fs-savings span { flex: 1; text-align: center; font-size: 0.7rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.fs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.fs-ind { background: var(--surface-2); border-radius: var(--radius-md); padding: 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.fs-ind-label { font-size: 0.75rem; color: var(--text-muted); }
+.fs-ind-value { font-size: 1.1rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.fs-ind-hint { font-size: 0.7rem; color: var(--text-muted); }
+.fs-big { font-size: 2rem; font-weight: 800; }
+.fs-hint { color: var(--text-muted); font-size: 0.9rem; }
