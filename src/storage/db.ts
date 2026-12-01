@@ -12,12 +12,18 @@ const STORES: StoreName[] = ['accounts', 'cards', 'categories', 'transactions', 
 let dbPromise: Promise<IDBPDatabase> | null = null;
 
 function getDb(): Promise<IDBPDatabase> {
-  dbPromise ??= openDB(DB_NAME, 1, {
-    upgrade(db) {
-      for (const s of STORES) db.createObjectStore(s, { keyPath: s === 'budgets' ? 'categoryId' : 'id' });
-      db.createObjectStore('settings');
-    },
-  });
+  if (!dbPromise) {
+    const p = openDB(DB_NAME, 1, {
+      upgrade(db) {
+        for (const s of STORES) db.createObjectStore(s, { keyPath: s === 'budgets' ? 'categoryId' : 'id' });
+        db.createObjectStore('settings');
+      },
+    });
+    p.catch(() => {
+      if (dbPromise === p) dbPromise = null;
+    });
+    dbPromise = p;
+  }
   return dbPromise;
 }
 
@@ -30,13 +36,13 @@ export async function closeDb(): Promise<void> {
 
 export async function loadAll(): Promise<AppData> {
   const db = await getDb();
-  if ((await db.get('settings', SETTINGS_KEY)) === undefined) {
+  const st = db.transaction([...STORES, 'settings'], 'readwrite');
+  if ((await st.objectStore('settings').get(SETTINGS_KEY)) === undefined) {
     const seed = createSeedData(newId);
-    const t = db.transaction([...STORES, 'settings'], 'readwrite');
-    for (const s of STORES) for (const v of seed[s]) t.objectStore(s).put(v);
-    t.objectStore('settings').put(seed.settings, SETTINGS_KEY);
-    await t.done;
+    for (const s of STORES) for (const v of seed[s]) st.objectStore(s).put(v);
+    st.objectStore('settings').put(seed.settings, SETTINGS_KEY);
   }
+  await st.done;
   const t = db.transaction([...STORES, 'settings'], 'readonly');
   const [accounts, cards, categories, transactions, recurring, budgets, goals, goalContributions, settings] = await Promise.all([
     ...STORES.map((s) => t.objectStore(s).getAll()),
@@ -82,14 +88,19 @@ export async function replaceAll(data: AppData): Promise<void> {
     const ss = t.objectStore('settings');
     pending.push(ss.clear(), ss.put(data.settings, SETTINGS_KEY));
   } catch (e) {
-    for (const p of pending) p.catch(() => undefined);
+
     t.abort();
     await t.done.catch(() => undefined);
     throw e;
   }
+  for (const p of pending) p.catch(() => undefined);
   await t.done;
 }
 
 export async function requestPersist(): Promise<boolean> {
-  return (await navigator.storage?.persist?.()) ?? false;
+  try {
+    return (await navigator.storage?.persist?.()) ?? false;
+  } catch {
+    return false;
+  }
 }

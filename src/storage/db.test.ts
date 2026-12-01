@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { closeDb, loadAll, put, putMany, remove, removeMany, replaceAll, saveSettings, requestPersist } from './db';
 import { createSeedData } from './seed';
 import { newId } from '../domain/ids';
-import type { Transaction } from '../domain/types';
+import type { AppData, Transaction } from '../domain/types';
 
 const tx = (id: string): Transaction => ({ id, type: 'expense', amount: 1000, date: '2026-12-01', method: 'cash', createdAt: 1 });
 
@@ -79,7 +79,28 @@ describe('storage', () => {
     (bad.transactions as unknown[]) = [{ noId: true }];
     await expect(replaceAll(bad)).rejects.toBeDefined();
     const after = await loadAll();
-    expect(after.accounts.map((a) => a.id).sort()).toEqual(before.accounts.map((a) => a.id).sort());
+    const ids = (xs: { id: string }[]) => xs.map((a) => a.id).sort();
+    expect(ids(after.accounts)).toEqual(ids(before.accounts));
+    expect(ids(after.categories)).toEqual(ids(before.categories));
+    expect(after.settings).toEqual(before.settings);
+  });
+
+  it('replaceAll with missing store rejects and leaves data intact', async () => {
+    const before = await loadAll();
+    const bad = { ...createSeedData(newId), goals: undefined } as unknown as AppData;
+    await expect(replaceAll(bad)).rejects.toBeDefined();
+    const after = await loadAll();
+    expect(after.categories).toHaveLength(17);
+    expect(after.accounts).toHaveLength(2);
+    expect(after.settings).toEqual(before.settings);
+  });
+
+  it('concurrent first loadAll seeds once', async () => {
+    await Promise.all([loadAll(), loadAll()]);
+    const d = await loadAll();
+    expect(d.accounts).toHaveLength(2);
+    expect(d.categories).toHaveLength(17);
+    expect(d.cards).toHaveLength(1);
   });
 
   it('requestPersist returns a boolean', async () => {
