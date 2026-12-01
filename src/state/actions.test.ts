@@ -13,8 +13,8 @@ beforeEach(async () => {
     r.onsuccess = () => res();
     r.onerror = () => rej(r.error);
   });
-  today.value = '2026-12-06';
   await initStore();
+  today.value = '2026-12-06';
 });
 
 const card = () => data.value.cards[0];
@@ -186,12 +186,11 @@ describe('recalcOpenBills', () => {
     expect(data.value.transactions[0].billMonth).toBe('2026-12');
     expect((await loadAll()).transactions[0].billMonth).toBe('2026-12');
   });
-  it('keeps installments consecutive from the first purchase date', async () => {
-    await credit(3, 30000, '2026-11-20'); // closing 3: bills 2026-12, 2027-01, 2027-02
-    await A.upsertCard({ ...card(), closingDay: 25, dueDay: 28 });
-    // all bills still open: recomputed from 11-20 -> 2026-11 + index-1
-    await A.recalcOpenBills(card().id);
-    expect(group().map((t) => t.billMonth)).toEqual(['2026-11', '2026-12', '2027-01']);
+  it('moves a whole installment group consecutively when all bills are open', async () => {
+    await credit(3, 30000, '2026-12-05'); // closing 3: bills 2027-01, 2027-02, 2027-03
+    await A.upsertCard({ ...card(), closingDay: 10, dueDay: 17 });
+    expect(await A.recalcOpenBills(card().id)).toBe(3);
+    expect(group().map((t) => t.billMonth)).toEqual(['2026-12', '2027-01', '2027-02']);
   });
 });
 
@@ -224,5 +223,72 @@ describe('restore and wipe', () => {
     expect(data.value.transactions).toHaveLength(0);
     expect((await loadAll()).transactions).toHaveLength(0);
     expect(data.value.categories).toHaveLength(17);
+  });
+});
+
+describe('recalcOpenBills target and source rules', () => {
+  it('does not move into a paid bill nor create duplicate months in a group', async () => {
+    await credit(3, 30000, '2026-11-20'); // 2026-12, 2027-01, 2027-02
+    await A.payBill(card().id, group()[0].billMonth!, 10000, '2026-12-01'); // bill 2026-12 paid
+    await A.upsertCard({ ...card(), closingDay: 25, dueDay: 28 }); // targets would be 2026-11, 2026-12, 2027-01
+    expect(await A.recalcOpenBills(card().id)).toBe(0);
+    expect(group().map((t) => t.billMonth)).toEqual(['2026-12', '2027-01', '2027-02']);
+  });
+  it('does not move into a closed (fechada) target bill', async () => {
+    await A.addExpense({ amount: 1000, date: '2026-12-05', categoryId: cat().id, method: 'credit', cardId: card().id });
+    expect(data.value.transactions[0].billMonth).toBe('2027-01');
+    await A.upsertCard({ ...card(), closingDay: 6, dueDay: 10 }); // target 2026-12 closes 12-06 = today -> fechada
+    expect(await A.recalcOpenBills(card().id)).toBe(0);
+    expect(data.value.transactions[0].billMonth).toBe('2027-01');
+  });
+  it("judges 'open' with the card's NEW closing/due days", async () => {
+    await A.upsertCard({ ...card(), closingDay: 20, dueDay: 28 });
+    await A.addExpense({ amount: 1000, date: '2026-12-05', categoryId: cat().id, method: 'credit', cardId: card().id });
+    expect(data.value.transactions[0].billMonth).toBe('2026-12');
+    await A.upsertCard({ ...card(), closingDay: 3, dueDay: 10 }); // 2026-12 now closed (12-03 <= today)
+    expect(await A.recalcOpenBills(card().id)).toBe(0);
+    expect(data.value.transactions[0].billMonth).toBe('2026-12');
+  });
+});
+
+describe('concurrency and idempotency', () => {
+  it('overlapping addExpense calls both land', async () => {
+    const mk = () => A.addExpense({ amount: 100, date: '2026-12-01', categoryId: cat().id, method: 'cash' });
+    await Promise.all([mk(), mk()]);
+    expect(data.value.transactions).toHaveLength(2);
+    expect((await loadAll()).transactions).toHaveLength(2);
+  });
+  it('confirmRecurringFor twice in the same month creates one tx', async () => {
+    await A.upsertRecurring({ id: 'r1', type: 'expense', amount: 5000, categoryId: cat().id, method: 'cash', accountId: data.value.accounts[1].id, dayOfMonth: 5, description: 'x', active: true, expected: true, skipped: [] });
+    await Promise.all([A.confirmRecurringFor('r1', '2026-12', {}), A.confirmRecurringFor('r1', '2026-12', {})]);
+    expect(data.value.transactions).toHaveLength(1);
+  });
+});
+
+describe('validation', () => {
+  it('rejects bad installment counts and missing accounts', async () => {
+    for (const n of [0, 25, 1.5]) await expect(credit(n)).rejects.toThrow();
+    await credit(3, 30000);
+    const gid = group()[0].installment!.groupId;
+    await expect(A.updateInstallmentGroup(gid, 50000, 0)).rejects.toThrow();
+    await expect(A.updateInstallmentGroup(gid, 0, 3)).rejects.toThrow();
+    await expect(A.updateInstallmentGroup(gid, 1.5, 3)).rejects.toThrow();
+    const noBank = { ...createSeedData(newId) };
+    noBank.accounts = noBank.accounts.filter((a) => a.type === 'cash');
+    const r = await A.restoreFromText(serializeBackup(noBank, new Date()).json);
+    expect(r.ok).toBe(true);
+    await expect(A.addExpense({ amount: 100, date: '2026-12-01', categoryId: cat().id, method: 'pix_debit' })).rejects.toThrow();
+  });
+});
+
+describe('persistGranted is device state', () => {
+  it('survives restore and wipe', async () => {
+    await A.updateSettings({ persistGranted: true });
+    await A.restoreFromText(serializeBackup(createSeedData(newId), new Date()).json);
+    expect(data.value.settings.persistGranted).toBe(true);
+    expect((await loadAll()).settings.persistGranted).toBe(true);
+    await A.wipeAll();
+    expect(data.value.settings.persistGranted).toBe(true);
+    expect((await loadAll()).settings.persistGranted).toBe(true);
   });
 });

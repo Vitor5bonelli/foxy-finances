@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { closeDb, loadAll, put, putMany, remove, removeMany, replaceAll, saveSettings, requestPersist } from './db';
+import { applyChanges, closeDb, loadAll, put, putMany, remove, removeMany, replaceAll, saveSettings, requestPersist } from './db';
 import { createSeedData } from './seed';
 import { newId } from '../domain/ids';
 import type { AppData, Transaction } from '../domain/types';
@@ -105,5 +105,21 @@ describe('storage', () => {
 
   it('requestPersist returns a boolean', async () => {
     expect(typeof (await requestPersist())).toBe('boolean');
+  });
+
+  it('applyChanges applies puts and removals across stores atomically', async () => {
+    await loadAll();
+    await put('transactions', tx('a'));
+    await applyChanges({ transactions: { puts: [tx('b')], removeKeys: ['a'] }, budgets: { puts: [{ categoryId: 'c', monthlyLimit: 5 }] } });
+    const d = await loadAll();
+    expect(d.transactions.map((x) => x.id)).toEqual(['b']);
+    expect(d.budgets).toHaveLength(1);
+  });
+
+  it('applyChanges rolls back everything on a bad value', async () => {
+    await loadAll();
+    await put('transactions', tx('a'));
+    await expect(applyChanges({ transactions: { removeKeys: ['a'] }, budgets: { puts: [{ nokey: 1 }] } })).rejects.toBeDefined();
+    expect((await loadAll()).transactions.map((x) => x.id)).toEqual(['a']);
   });
 });

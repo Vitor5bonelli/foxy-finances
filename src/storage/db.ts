@@ -104,3 +104,28 @@ export async function requestPersist(): Promise<boolean> {
     return false;
   }
 }
+
+export type StoreChanges = Partial<Record<StoreName, { puts?: unknown[]; removeKeys?: string[] }>>;
+
+/** Applies puts and removals across stores in ONE readwrite transaction (all or nothing). */
+export async function applyChanges(changes: StoreChanges): Promise<void> {
+  const names = (Object.keys(changes) as StoreName[]).filter((n) => changes[n]);
+  if (!names.length) return;
+  const db = await getDb();
+  const t = db.transaction(names, 'readwrite');
+  const pending: Promise<unknown>[] = [];
+  try {
+    for (const n of names) {
+      const os = t.objectStore(n);
+      for (const k of changes[n]?.removeKeys ?? []) pending.push(os.delete(k));
+      for (const v of changes[n]?.puts ?? []) pending.push(os.put(v));
+    }
+  } catch (e) {
+    for (const p of pending) p.catch(() => undefined);
+    t.abort();
+    await t.done.catch(() => undefined);
+    throw e;
+  }
+  for (const p of pending) p.catch(() => undefined);
+  await t.done;
+}

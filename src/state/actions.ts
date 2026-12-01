@@ -1,19 +1,31 @@
 import type {
   Account, AppData, Budget, Cents, Category, CreditCard, Goal, GoalContribution, ISODate, Method, Recurring, Settings, Transaction, YearMonth,
 } from '../domain/types';
-import { addMonths } from '../domain/dates';
+import { addMonths, ym } from '../domain/dates';
 import { billMonthFor, billStatus } from '../domain/bills';
 import { createCreditPurchase, regenerateGroup } from '../domain/installments';
 import { confirmRecurring } from '../domain/recurring';
 import { parseBackup, type ParseResult } from '../domain/backup';
 import { newId } from '../domain/ids';
 import { createSeedData } from '../storage/seed';
-import { put, putMany, remove, removeMany, replaceAll, saveSettings } from '../storage/db';
+import { applyChanges, put, remove, replaceAll, saveSettings } from '../storage/db';
+import { t as i18n } from '../i18n/pt-BR';
 import { data, today } from './store';
 
 export interface ExpenseInput {
   amount: Cents; date: ISODate; categoryId: string; description?: string; method: Method;
   accountId?: string; cardId?: string; installments?: number;
+}
+
+const E = i18n.errors;
+
+let lock: Promise<unknown> = Promise.resolve();
+function locked<A extends unknown[], R>(fn: (...a: A) => Promise<R>): (...a: A) => Promise<R> {
+  return (...a) => {
+    const run = lock.then(() => fn(...a));
+    lock = run.catch(() => undefined);
+    return run;
+  };
 }
 
 // Persist first, then publish to the UI, so a DB failure never leaves unsaved data on screen.
@@ -30,10 +42,7 @@ async function commitTx(puts: Transaction[], removeIds: string[] = []): Promise<
   const kept = d.transactions.filter((t) => !gone.has(t.id)).map((t) => byId.get(t.id) ?? t);
   const existing = new Set(d.transactions.map((t) => t.id));
   const next = [...kept, ...puts.filter((t) => !existing.has(t.id))];
-  await commit({ ...d, transactions: next }, async () => {
-    if (puts.length) await putMany('transactions', puts);
-    if (removeIds.length) await removeMany('transactions', removeIds);
-  });
+  await commit({ ...d, transactions: next }, () => applyChanges({ transactions: { puts, removeKeys: removeIds } }));
 }
 
 function upsertBy<T>(list: T[], item: T, same: (a: T) => boolean): T[] {
@@ -42,28 +51,31 @@ function upsertBy<T>(list: T[], item: T, same: (a: T) => boolean): T[] {
 
 function findCard(id: string | undefined): CreditCard {
   const card = data.value.cards.find((c) => c.id === id);
-  if (!card) throw new Error('Cartão não encontrado.');
+  if (!card) throw new Error(E.cardNotFound);
   return card;
 }
 
-export async function addExpense(i: ExpenseInput): Promise<void> {
+async function addExpenseImpl(i: ExpenseInput): Promise<void> {
   const d = data.value;
+  const count = i.installments ?? 1;
+  if (!Number.isInteger(count) || count < 1 || count > 24) throw new Error(E.badInstallments);
   if (i.method === 'credit') {
     const card = findCard(i.cardId);
     const txs = createCreditPurchase(
-      { amount: i.amount, count: i.installments ?? 1, date: i.date, categoryId: i.categoryId, description: i.description, cardId: card.id },
+      { amount: i.amount, count, date: i.date, categoryId: i.categoryId, description: i.description, cardId: card.id },
       card, newId, Date.now(),
     );
     return commitTx(txs);
   }
   const accountId = i.accountId ?? d.accounts.find((a) => a.type === (i.method === 'cash' ? 'cash' : 'bank'))?.id;
+  if (!accountId) throw new Error(E.noAccount);
   await commitTx([{
     id: newId(), type: 'expense', amount: i.amount, date: i.date, categoryId: i.categoryId, description: i.description,
     method: i.method, accountId, createdAt: Date.now(),
   }]);
 }
 
-export async function addIncome(i: { amount: Cents; date: ISODate; categoryId: string; accountId: string; description?: string; recurringId?: string }): Promise<void> {
+async function addIncomeImpl(i: { amount: Cents; date: ISODate; categoryId: string; accountId: string; description?: string; recurringId?: string }): Promise<void> {
   const account = data.value.accounts.find((a) => a.id === i.accountId);
   await commitTx([{
     id: newId(), type: 'income', amount: i.amount, date: i.date, categoryId: i.categoryId, description: i.description,
@@ -71,14 +83,14 @@ export async function addIncome(i: { amount: Cents; date: ISODate; categoryId: s
   }]);
 }
 
-export async function addTransfer(i: { amount: Cents; date: ISODate; accountId: string; toAccountId: string; description?: string }): Promise<void> {
+async function addTransferImpl(i: { amount: Cents; date: ISODate; accountId: string; toAccountId: string; description?: string }): Promise<void> {
   await commitTx([{
     id: newId(), type: 'transfer', amount: i.amount, date: i.date, description: i.description,
     accountId: i.accountId, toAccountId: i.toAccountId, createdAt: Date.now(),
   }]);
 }
 
-export async function payBill(cardId: string, billMonth: YearMonth, amount: Cents, date: ISODate): Promise<void> {
+async function payBillImpl(cardId: string, billMonth: YearMonth, amount: Cents, date: ISODate): Promise<void> {
   const card = findCard(cardId);
   await commitTx([{
     id: newId(), type: 'transfer', amount, date, accountId: card.payFromAccountId, cardId, billMonth, createdAt: Date.now(),
@@ -94,23 +106,25 @@ function planGroupUpdate(patched: Transaction[], newTotal: Cents, newCount: numb
   const isPaid = (bm: YearMonth) => billStatus(all, card, bm, today.value) === 'paga';
   const kept = patched.filter((t) => t.billMonth !== undefined && isPaid(t.billMonth));
   const keptSum = kept.reduce((s, t) => s + t.amount, 0);
-  if (newCount <= kept.length) throw new Error('O número de parcelas deve ser maior que as parcelas já pagas.');
-  if (newTotal <= keptSum) throw new Error('O valor total deve ser maior que o já pago nas parcelas.');
+  if (newCount <= kept.length) throw new Error(E.countTooLow);
+  if (newTotal <= keptSum) throw new Error(E.totalTooLow);
   const { removeIds, add } = regenerateGroup(patched, newTotal, newCount, card, isPaid, newId, Date.now());
   const keptPatched = kept.map((t) => ({ ...t, installment: { ...t.installment!, count: newCount, totalAmount: newTotal } }));
   return { puts: [...keptPatched, ...add], removeIds };
 }
 
-export async function updateInstallmentGroup(groupId: string, newTotal: Cents, newCount: number): Promise<void> {
+async function updateInstallmentGroupImpl(groupId: string, newTotal: Cents, newCount: number): Promise<void> {
+  if (!Number.isInteger(newCount) || newCount < 1) throw new Error(E.badInstallments);
+  if (!Number.isSafeInteger(newTotal) || newTotal <= 0) throw new Error(E.badTotal);
   const group = groupOf(data.value.transactions, groupId);
-  if (!group.length) throw new Error('Parcelamento não encontrado.');
+  if (!group.length) throw new Error(E.groupNotFound);
   const { puts, removeIds } = planGroupUpdate(group, newTotal, newCount);
   await commitTx(puts, removeIds);
 }
 
-export async function updateTransaction(id: string, patch: Partial<Transaction>, scope: 'one' | 'all'): Promise<void> {
+async function updateTransactionImpl(id: string, patch: Partial<Transaction>, scope: 'one' | 'all'): Promise<void> {
   const tx = data.value.transactions.find((t) => t.id === id);
-  if (!tx) throw new Error('Lançamento não encontrado.');
+  if (!tx) throw new Error(E.txNotFound);
 
   if (scope === 'all' && tx.installment) {
     const inst = tx.installment;
@@ -132,20 +146,21 @@ export async function updateTransaction(id: string, patch: Partial<Transaction>,
   await commitTx([merged]);
 }
 
-export async function deleteTransaction(id: string, scope: 'one' | 'all'): Promise<void> {
+async function deleteTransactionImpl(id: string, scope: 'one' | 'all'): Promise<void> {
   const tx = data.value.transactions.find((t) => t.id === id);
   if (!tx) return;
   const ids = scope === 'all' && tx.installment ? groupOf(data.value.transactions, tx.installment.groupId).map((t) => t.id) : [id];
   await commitTx([], ids);
 }
 
-export async function confirmRecurringFor(recurringId: string, month: YearMonth, o: { amount?: Cents; date?: ISODate }): Promise<void> {
+async function confirmRecurringForImpl(recurringId: string, month: YearMonth, o: { amount?: Cents; date?: ISODate }): Promise<void> {
   const r = data.value.recurring.find((x) => x.id === recurringId);
-  if (!r) throw new Error('Recorrência não encontrada.');
+  if (!r) throw new Error(E.recurringNotFound);
+  if (data.value.transactions.some((t) => t.recurringId === recurringId && ym(t.date) === month)) return;
   await commitTx([confirmRecurring(r, month, o, data.value.cards, newId, Date.now())]);
 }
 
-export async function skipRecurring(recurringId: string, month: YearMonth): Promise<void> {
+async function skipRecurringImpl(recurringId: string, month: YearMonth): Promise<void> {
   const d = data.value;
   const r = d.recurring.find((x) => x.id === recurringId);
   if (!r || r.skipped.includes(month)) return;
@@ -153,22 +168,22 @@ export async function skipRecurring(recurringId: string, month: YearMonth): Prom
   await commit({ ...d, recurring: d.recurring.map((x) => (x.id === recurringId ? updated : x)) }, () => put('recurring', updated));
 }
 
-export async function upsertRecurring(r: Recurring): Promise<void> {
+async function upsertRecurringImpl(r: Recurring): Promise<void> {
   const d = data.value;
   await commit({ ...d, recurring: upsertBy(d.recurring, r, (x) => x.id === r.id) }, () => put('recurring', r));
 }
 
-export async function deleteRecurring(id: string): Promise<void> {
+async function deleteRecurringImpl(id: string): Promise<void> {
   const d = data.value;
   await commit({ ...d, recurring: d.recurring.filter((x) => x.id !== id) }, () => remove('recurring', id));
 }
 
-export async function upsertCategory(c: Category): Promise<void> {
+async function upsertCategoryImpl(c: Category): Promise<void> {
   const d = data.value;
   await commit({ ...d, categories: upsertBy(d.categories, c, (x) => x.id === c.id) }, () => put('categories', c));
 }
 
-export async function deleteCategory(id: string): Promise<'deleted' | 'in_use'> {
+async function deleteCategoryImpl(id: string): Promise<'deleted' | 'in_use'> {
   const d = data.value;
   const inUse = d.transactions.some((t) => t.categoryId === id) || d.recurring.some((r) => r.categoryId === id) || d.budgets.some((b) => b.categoryId === id);
   if (inUse) return 'in_use';
@@ -176,50 +191,47 @@ export async function deleteCategory(id: string): Promise<'deleted' | 'in_use'> 
   return 'deleted';
 }
 
-export async function upsertBudget(b: Budget): Promise<void> {
+async function upsertBudgetImpl(b: Budget): Promise<void> {
   const d = data.value;
   await commit({ ...d, budgets: upsertBy(d.budgets, b, (x) => x.categoryId === b.categoryId) }, () => put('budgets', b));
 }
 
-export async function deleteBudget(categoryId: string): Promise<void> {
+async function deleteBudgetImpl(categoryId: string): Promise<void> {
   const d = data.value;
   await commit({ ...d, budgets: d.budgets.filter((b) => b.categoryId !== categoryId) }, () => remove('budgets', categoryId));
 }
 
-export async function upsertGoal(g: Goal): Promise<void> {
+async function upsertGoalImpl(g: Goal): Promise<void> {
   const d = data.value;
   await commit({ ...d, goals: upsertBy(d.goals, g, (x) => x.id === g.id) }, () => put('goals', g));
 }
 
-export async function deleteGoal(id: string): Promise<void> {
+async function deleteGoalImpl(id: string): Promise<void> {
   const d = data.value;
   const contribIds = d.goalContributions.filter((c) => c.goalId === id).map((c) => c.id);
   await commit(
     { ...d, goals: d.goals.filter((g) => g.id !== id), goalContributions: d.goalContributions.filter((c) => c.goalId !== id) },
-    async () => {
-      await remove('goals', id);
-      await removeMany('goalContributions', contribIds);
-    },
+    () => applyChanges({ goals: { removeKeys: [id] }, goalContributions: { removeKeys: contribIds } }),
   );
 }
 
-export async function addContribution(goalId: string, amount: Cents, date: ISODate): Promise<void> {
+async function addContributionImpl(goalId: string, amount: Cents, date: ISODate): Promise<void> {
   const d = data.value;
   const c: GoalContribution = { id: newId(), goalId, amount, date };
   await commit({ ...d, goalContributions: [...d.goalContributions, c] }, () => put('goalContributions', c));
 }
 
-export async function upsertAccount(a: Account): Promise<void> {
+async function upsertAccountImpl(a: Account): Promise<void> {
   const d = data.value;
   await commit({ ...d, accounts: upsertBy(d.accounts, a, (x) => x.id === a.id) }, () => put('accounts', a));
 }
 
-export async function upsertCard(c: CreditCard): Promise<void> {
+async function upsertCardImpl(c: CreditCard): Promise<void> {
   const d = data.value;
   await commit({ ...d, cards: upsertBy(d.cards, c, (x) => x.id === c.id) }, () => put('cards', c));
 }
 
-export async function recalcOpenBills(cardId: string): Promise<number> {
+async function recalcOpenBillsImpl(cardId: string): Promise<number> {
   const all = data.value.transactions;
   const card = findCard(cardId);
   const firstDate = new Map<string, ISODate>();
@@ -229,34 +241,73 @@ export async function recalcOpenBills(cardId: string): Promise<number> {
       if (cur === undefined || t.date < cur) firstDate.set(t.installment.groupId, t.date);
     }
   }
-  const changed: Transaction[] = [];
-  for (const t of all) {
-    if (t.cardId !== cardId || t.type !== 'expense' || t.method !== 'credit' || !t.billMonth) continue;
-    if (billStatus(all, card, t.billMonth, today.value) !== 'aberta') continue;
-    const target = t.installment
+  const open = (bm: YearMonth) => billStatus(all, card, bm, today.value) === 'aberta';
+  const targetOf = (t: Transaction): YearMonth =>
+    t.installment
       ? addMonths(billMonthFor(firstDate.get(t.installment.groupId)!, card), t.installment.index - 1)
       : billMonthFor(t.date, card);
-    if (target !== t.billMonth) changed.push({ ...t, billMonth: target });
+  const candidates = all.filter((t) => t.cardId === cardId && t.type === 'expense' && t.method === 'credit' && t.billMonth);
+  // A group moves only as a whole, and only if no two of its installments would share a bill.
+  const blocked = new Set<string>();
+  const groups = new Map<string, Transaction[]>();
+  for (const t of candidates) if (t.installment) groups.set(t.installment.groupId, [...(groups.get(t.installment.groupId) ?? []), t]);
+  for (const [gid, members] of groups) {
+    const months = members.map((t) => (open(t.billMonth!) && open(targetOf(t)) ? targetOf(t) : t.billMonth!));
+    if (new Set(months).size !== months.length) blocked.add(gid);
+  }
+  const changed: Transaction[] = [];
+  for (const t of candidates) {
+    if (t.installment && blocked.has(t.installment.groupId)) continue;
+    const target = targetOf(t);
+    if (target !== t.billMonth && open(t.billMonth!) && open(target)) changed.push({ ...t, billMonth: target });
   }
   if (changed.length) await commitTx(changed);
   return changed.length;
 }
 
-export async function updateSettings(patch: Partial<Settings>): Promise<void> {
+async function updateSettingsImpl(patch: Partial<Settings>): Promise<void> {
   const d = data.value;
   const settings = { ...d.settings, ...patch };
   await commit({ ...d, settings }, () => saveSettings(settings));
 }
 
-export async function restoreFromText(text: string): Promise<ParseResult> {
+async function restoreFromTextImpl(text: string): Promise<ParseResult> {
   const result = parseBackup(text);
   if (!result.ok) return result;
-  const next: AppData = { ...result.data, settings: { ...result.data.settings, lastBackupAt: Date.now() } };
+  const persistGranted = data.value.settings.persistGranted;
+  const next: AppData = { ...result.data, settings: { ...result.data.settings, lastBackupAt: Date.now(), persistGranted } };
   await commit(next, () => replaceAll(next));
   return { ...result, data: next };
 }
 
-export async function wipeAll(): Promise<void> {
+async function wipeAllImpl(): Promise<void> {
   const seed = createSeedData(newId);
+  seed.settings.persistGranted = data.value.settings.persistGranted;
   await commit(seed, () => replaceAll(seed));
 }
+
+// Every mutating action runs inside the mutex so each builds on the latest data.value.
+export const addExpense = locked(addExpenseImpl);
+export const addIncome = locked(addIncomeImpl);
+export const addTransfer = locked(addTransferImpl);
+export const payBill = locked(payBillImpl);
+export const updateInstallmentGroup = locked(updateInstallmentGroupImpl);
+export const updateTransaction = locked(updateTransactionImpl);
+export const deleteTransaction = locked(deleteTransactionImpl);
+export const confirmRecurringFor = locked(confirmRecurringForImpl);
+export const skipRecurring = locked(skipRecurringImpl);
+export const upsertRecurring = locked(upsertRecurringImpl);
+export const deleteRecurring = locked(deleteRecurringImpl);
+export const upsertCategory = locked(upsertCategoryImpl);
+export const deleteCategory = locked(deleteCategoryImpl);
+export const upsertBudget = locked(upsertBudgetImpl);
+export const deleteBudget = locked(deleteBudgetImpl);
+export const upsertGoal = locked(upsertGoalImpl);
+export const deleteGoal = locked(deleteGoalImpl);
+export const addContribution = locked(addContributionImpl);
+export const upsertAccount = locked(upsertAccountImpl);
+export const upsertCard = locked(upsertCardImpl);
+export const recalcOpenBills = locked(recalcOpenBillsImpl);
+export const updateSettings = locked(updateSettingsImpl);
+export const restoreFromText = locked(restoreFromTextImpl);
+export const wipeAll = locked(wipeAllImpl);
