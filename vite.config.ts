@@ -11,7 +11,11 @@ export default defineConfig({
       manifest: {
         name: 'Foxy Finances',
         short_name: 'Foxy',
+        id: '/foxy-finances/',
+        description: 'Finanças pessoais offline: contas, cartões, metas e relatórios, tudo no seu celular.',
         lang: 'pt-BR',
+        orientation: 'portrait',
+        categories: ['finance'],
         display: 'standalone',
         start_url: '/foxy-finances/',
         scope: '/foxy-finances/',

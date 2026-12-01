@@ -17,7 +17,7 @@ const P: Record<string, string> = {
   close: 'M6 6l12 12M18 6L6 18',
   check: 'M5 12.5l4.5 4.5L19 7.5',
   alert: 'M12 4l9.5 16h-19zM12 10v4M12 17h.01',
-  fox: 'M3 3l5 4h8l5-4v9c0 5-4 9-9 9s-9-4-9-9zM9 13h.01M15 13h.01M10.5 17h3',
+  fox: 'M3 3l5 4h8l5-4 1 8-10 10L2 11zM9 12h.01M15 12h.01M11 17h2',
   food: 'M7 3v8M5 3v5a2 2 0 004 0V3M7 11v10M17 21V3c-2.5 1-4 4-4 8h4',
   cart: 'M3 4h2l2.5 11h10L20 7H6.5M9 20h.01M17 20h.01',
   bus: 'M5 4h14v13H5zM5 11h14M8 20v-3M16 20v-3M8.5 14h.01M15.5 14h.01',
