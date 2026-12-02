@@ -52,7 +52,7 @@ describe('App shell', () => {
   it('forces onboarding when not done, without nav', () => {
     setOnboarded(false);
     render(<App />);
-    expect(screen.getByText(/Boas-vindas/)).toBeTruthy();
+    expect(screen.getByText('Oi, eu sou o Foxy!')).toBeTruthy();
     expect(screen.queryByRole('navigation')).toBeNull();
   });
 

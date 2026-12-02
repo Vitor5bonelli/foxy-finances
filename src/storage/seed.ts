@@ -1,6 +1,6 @@
 import type { AppData, Category } from '../domain/types';
 
-const PALETTE = [
+export const PALETTE = [
   '#E8743B', '#4CAF7A', '#3F8FD2', '#8E6BBF', '#E5B83A', '#D9546E', '#2BA6A0', '#F08BB0', '#7C8B3A',
   '#5B6ED6', '#B5764A', '#E0654F', '#3C9D5D', '#C25BB5', '#6B7A8F', '#D98E2B', '#4FA3C7',
 ];
