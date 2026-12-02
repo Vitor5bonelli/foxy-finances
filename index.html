@@ -42,6 +42,10 @@
             if (c.bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', c.bg);
           }
         } catch (e) {}
+        try {
+          var logo = localStorage.getItem('foxy-logo');
+          if (logo) { var im = s.querySelector('img'); im.src = logo; im.style.objectFit = 'contain'; im.style.borderRadius = '0'; }
+        } catch (e) {}
         var words = ['SATOR', 'AREPO', 'TENET', 'OPERA', 'ROTAS'];
         var html = '';
         for (var r = 0; r < 5; r++) for (var i = 0; i < 5; i++) {

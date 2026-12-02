@@ -19,5 +19,13 @@ export interface Recurring { id: string; type: 'expense' | 'income'; amount: Cen
 export interface Budget { categoryId: string; monthlyLimit: Cents }
 export interface Goal { id: string; name: string; target: Cents; deadline?: ISODate; icon: string; color: string; isEmergencyFund: boolean }
 export interface GoalContribution { id: string; goalId: string; amount: Cents; date: ISODate }
-export interface Settings { themeId: string; lastBackupAt: number | null; onboardingDone: boolean; backupReminderDays: number; persistGranted: boolean | null; totalBudget?: Cents }
+/** A user-uploaded logo, downscaled to a small PNG data URL. */
+export interface CustomLogo { id: string; dataUrl: string }
+export interface Settings {
+  themeId: string; lastBackupAt: number | null; onboardingDone: boolean; backupReminderDays: number; persistGranted: boolean | null; totalBudget?: Cents;
+  /** Uploaded logos; absent on older data. */
+  logos?: CustomLogo[];
+  /** Selected logo id; absent or unknown → the default fox. */
+  logoId?: string;
+}
 export interface AppData { accounts: Account[]; cards: CreditCard[]; categories: Category[]; transactions: Transaction[]; recurring: Recurring[]; budgets: Budget[]; goals: Goal[]; goalContributions: GoalContribution[]; settings: Settings }

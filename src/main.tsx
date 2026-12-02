@@ -4,6 +4,7 @@ import { App } from './app/App';
 import { applyUpdate, needRefresh } from './app/pwa';
 import { data, initStore, refreshToday } from './state/store';
 import { applyTheme, getTheme } from './themes';
+import { rememberSplashLogo } from './features/themes/logos';
 import './ui/global.css';
 
 const root = document.getElementById('app');
@@ -13,6 +14,7 @@ if (!root) {
 
 await initStore();
 applyTheme(getTheme(data.value.settings.themeId));
+rememberSplashLogo(data.value.settings); // keeps the splash in sync after a restore or wipe
 render(<App />, root);
 hideSplash();
 

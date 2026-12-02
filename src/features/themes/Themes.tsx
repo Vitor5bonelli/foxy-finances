@@ -1,9 +1,16 @@
+import { useState } from 'preact/hooks';
 import { THEMES, applyTheme } from '../../themes';
 import type { Theme } from '../../themes';
+import type { Settings } from '../../domain/types';
+import { newId } from '../../domain/ids';
 import { updateSettings } from '../../state/actions';
 import { data } from '../../state/store';
-import { Icon } from '../../ui';
+import { Banner, ConfirmDialog, Icon } from '../../ui';
 import { t } from '../../i18n/pt-BR';
+import { DEFAULT_LOGO_SRC, MAX_LOGOS, imageFileToLogo, rememberSplashLogo } from './logos';
+import './themes.css';
+
+const T = t.themes;
 
 const dot = (color: string) => ({ width: '10px', height: '10px', borderRadius: '50%', background: color });
 
@@ -26,6 +33,98 @@ export function ThemePreview({ theme }: { theme: Theme }) {
 }
 
 export function Themes() {
+  return (
+    <>
+      <ThemeGrid />
+      <LogoPicker />
+    </>
+  );
+}
+
+const DEFAULT_ID = 'fox';
+
+/** Logo choice: default fox + images the owner uploads (downscaled, stored in settings → included in backups). */
+export function LogoPicker() {
+  const s = data.value.settings;
+  const logos = s.logos ?? [];
+  const selected = logos.some((l) => l.id === s.logoId) ? s.logoId! : DEFAULT_ID;
+  const [error, setError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const save = async (patch: Partial<Settings>) => {
+    await updateSettings(patch);
+    rememberSplashLogo(data.value.settings);
+  };
+
+  const onFile = async (e: Event) => {
+    const input = e.currentTarget as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file || busy) return;
+    setError(null);
+    if (logos.length >= MAX_LOGOS) { setError(T.logoLimit(MAX_LOGOS)); return; }
+    setBusy(true);
+    try {
+      const dataUrl = await imageFileToLogo(file);
+      const id = newId();
+      await save({ logos: [...logos, { id, dataUrl }], logoId: id });
+    } catch {
+      setError(T.logoInvalid);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const remove = async (id: string) => {
+    setRemoving(null);
+    await save({ logos: logos.filter((l) => l.id !== id), logoId: selected === id ? undefined : s.logoId });
+  };
+
+  const options = [{ id: DEFAULT_ID, src: DEFAULT_LOGO_SRC, label: T.logoDefault }, ...logos.map((l, i) => ({ id: l.id, src: l.dataUrl, label: T.logoCustom(i + 1) }))];
+
+  return (
+    <section class="f-logos">
+      <h2 class="f-logos-title">{T.logoTitle}</h2>
+      <p class="f-logos-hint">{T.logoHint}</p>
+      {error && <Banner tone="danger">{error}</Banner>}
+      <div class="f-logos-grid">
+        {options.map((o) => (
+          <div key={o.id} class="f-logo-cell">
+            <button
+              type="button"
+              class={`f-logo-opt f-press${o.id === selected ? ' sel' : ''}`}
+              aria-pressed={o.id === selected}
+              aria-label={o.label}
+              onClick={() => void save({ logoId: o.id === DEFAULT_ID ? undefined : o.id })}
+            >
+              <img src={o.src} alt="" />
+            </button>
+            {o.id !== DEFAULT_ID && (
+              <button type="button" class="f-logo-del" aria-label={`${T.logoRemove}: ${o.label}`} onClick={() => setRemoving(o.id)}>
+                <Icon name="close" size={14} />
+              </button>
+            )}
+          </div>
+        ))}
+        <label class={`f-logo-opt f-logo-add f-press${busy ? ' busy' : ''}`}>
+          <Icon name="upload" size={22} />
+          <span>{T.logoUpload}</span>
+          <input type="file" accept="image/*" onChange={(e) => void onFile(e)} disabled={busy} />
+        </label>
+      </div>
+      <ConfirmDialog
+        open={removing !== null}
+        text={T.logoRemoveConfirm}
+        confirmLabel={T.logoRemove}
+        onConfirm={() => void remove(removing!)}
+        onCancel={() => setRemoving(null)}
+      />
+    </section>
+  );
+}
+
+function ThemeGrid() {
   const active = data.value.settings.themeId;
   const pick = (theme: Theme) => {
     applyTheme(theme);

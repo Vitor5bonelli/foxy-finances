@@ -1,6 +1,7 @@
 import { useState } from 'preact/hooks';
 import { Banner, Button, Field, Icon, Keypad, ProgressBar, Sheet } from '../../ui';
 import { ThemePreview } from '../themes/Themes';
+import { Logo } from '../themes/Logo';
 import { navigate } from '../../app/router';
 import { updateSettings, upsertAccount, upsertCard, upsertRecurring } from '../../state/actions';
 import { data } from '../../state/store';
@@ -152,9 +153,7 @@ export function Onboarding() {
     case 0:
       body = (
         <div style={{ display: 'grid', gap: '20px', justifyItems: 'center', textAlign: 'center', paddingTop: '8vh' }}>
-          <span style={{ width: '112px', height: '112px', borderRadius: '50%', background: 'var(--surface-2)', color: 'var(--primary)', display: 'grid', placeItems: 'center' }}>
-            <Icon name="fox" size={72} />
-          </span>
+          <Logo size={112} />
           {head(T.welcomeTitle, T.welcomeText)}
         </div>
       );

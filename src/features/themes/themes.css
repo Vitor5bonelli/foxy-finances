@@ -1,0 +1,21 @@
+.f-logos { margin-top: 28px; display: grid; gap: 10px; }
+.f-logos-title { margin: 0; font-size: 1.05rem; }
+.f-logos-hint { margin: 0; color: var(--text-muted); font-size: 0.85rem; }
+.f-logos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 12px; margin-top: 4px; }
+.f-logo-cell { position: relative; }
+.f-logo-opt {
+  width: 100%; aspect-ratio: 1; padding: 12px; display: grid; place-items: center;
+  background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-md);
+  color: var(--text-muted); cursor: pointer;
+}
+.f-logo-opt img { width: 100%; height: 100%; object-fit: contain; }
+.f-logo-opt.sel { border-color: var(--primary); }
+.f-logo-add { gap: 4px; border-style: dashed; font-size: 0.72rem; text-align: center; }
+.f-logo-add.busy { opacity: 0.5; }
+.f-logo-add input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.f-logo-del {
+  position: absolute; top: -6px; right: -6px; width: 26px; height: 26px; border-radius: 50%;
+  display: grid; place-items: center; padding: 0;
+  background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
+}
+.f-logo { object-fit: contain; }
