@@ -65,7 +65,6 @@ export const t = {
   errors: {
     cardNotFound: 'Cartão não encontrado.',
     txNotFound: 'Lançamento não encontrado.',
-    groupNotFound: 'Parcelamento não encontrado.',
     recurringNotFound: 'Recorrência não encontrada.',
     noAccount: 'Nenhuma conta disponível para este método de pagamento.',
     badInstallments: 'O número de parcelas deve ser um inteiro de 1 a 24.',

@@ -114,15 +114,6 @@ function planGroupUpdate(patched: Transaction[], newTotal: Cents, newCount: numb
   return { puts: [...keptPatched, ...add], removeIds };
 }
 
-async function updateInstallmentGroupImpl(groupId: string, newTotal: Cents, newCount: number): Promise<void> {
-  if (!Number.isInteger(newCount) || newCount < 1) throw new Error(E.badInstallments);
-  if (!Number.isSafeInteger(newTotal) || newTotal <= 0) throw new Error(E.badTotal);
-  const group = groupOf(data.value.transactions, groupId);
-  if (!group.length) throw new Error(E.groupNotFound);
-  const { puts, removeIds } = planGroupUpdate(group, newTotal, newCount);
-  await commitTx(puts, removeIds);
-}
-
 async function updateTransactionImpl(id: string, patch: Partial<Transaction>, scope: 'one' | 'all'): Promise<void> {
   const tx = data.value.transactions.find((t) => t.id === id);
   if (!tx) throw new Error(E.txNotFound);
@@ -136,6 +127,8 @@ async function updateTransactionImpl(id: string, patch: Partial<Transaction>, sc
     const newTotal = patch.amount ?? inst.totalAmount;
     const newCount = patch.installment?.count ?? inst.count;
     if (newTotal === inst.totalAmount && newCount === inst.count) return commitTx(patched);
+    if (!Number.isInteger(newCount) || newCount < 1 || newCount > 24) throw new Error(E.badInstallments);
+    if (!Number.isSafeInteger(newTotal) || newTotal <= 0) throw new Error(E.badTotal);
     const { puts, removeIds } = planGroupUpdate(patched, newTotal, newCount);
     return commitTx(puts, removeIds);
   }
@@ -292,7 +285,6 @@ export const addExpense = locked(addExpenseImpl);
 export const addIncome = locked(addIncomeImpl);
 export const addTransfer = locked(addTransferImpl);
 export const payBill = locked(payBillImpl);
-export const updateInstallmentGroup = locked(updateInstallmentGroupImpl);
 export const updateTransaction = locked(updateTransactionImpl);
 export const deleteTransaction = locked(deleteTransactionImpl);
 export const confirmRecurringFor = locked(confirmRecurringForImpl);

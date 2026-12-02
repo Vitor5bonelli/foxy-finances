@@ -115,12 +115,12 @@ describe('updateTransaction', () => {
   });
 });
 
-describe('updateInstallmentGroup', () => {
+describe('editing a whole installment group', () => {
   it('keeps paid installments and patches count/total on them', async () => {
     await credit(3, 30000); // bills 2026-12, 2027-01, 2027-02 ; 10000 each
     const first = group()[0];
     await A.payBill(card().id, first.billMonth!, 10000, '2026-12-10');
-    await A.updateInstallmentGroup(first.installment!.groupId, 50000, 5);
+    await A.updateTransaction(first.id, { amount: 50000, installment: { ...first.installment!, count: 5 } }, 'all');
     const g = group();
     expect(g).toHaveLength(5);
     expect(g[0].id).toBe(first.id);
@@ -133,9 +133,9 @@ describe('updateInstallmentGroup', () => {
     await credit(3, 30000);
     const first = group()[0];
     await A.payBill(card().id, first.billMonth!, 10000, '2026-12-10');
-    const gid = first.installment!.groupId;
-    await expect(A.updateInstallmentGroup(gid, 50000, 1)).rejects.toThrow();
-    await expect(A.updateInstallmentGroup(gid, 10000, 3)).rejects.toThrow();
+    const edit = (amount: number, count: number) => A.updateTransaction(first.id, { amount, installment: { ...first.installment!, count } }, 'all');
+    await expect(edit(50000, 1)).rejects.toThrow();
+    await expect(edit(10000, 3)).rejects.toThrow();
     expect(group()).toHaveLength(3);
   });
 });
@@ -295,10 +295,12 @@ describe('validation', () => {
   it('rejects bad installment counts and missing accounts', async () => {
     for (const n of [0, 25, 1.5]) await expect(credit(n)).rejects.toThrow();
     await credit(3, 30000);
-    const gid = group()[0].installment!.groupId;
-    await expect(A.updateInstallmentGroup(gid, 50000, 0)).rejects.toThrow();
-    await expect(A.updateInstallmentGroup(gid, 0, 3)).rejects.toThrow();
-    await expect(A.updateInstallmentGroup(gid, 1.5, 3)).rejects.toThrow();
+    const g0 = group()[0];
+    const edit = (amount: number, count: number) => A.updateTransaction(g0.id, { amount, installment: { ...g0.installment!, count } }, 'all');
+    await expect(edit(50000, 0)).rejects.toThrow();
+    await expect(edit(50000, 25)).rejects.toThrow();
+    await expect(edit(0, 3)).rejects.toThrow();
+    await expect(edit(1.5, 3)).rejects.toThrow();
     const noBank = { ...createSeedData(newId) };
     noBank.accounts = noBank.accounts.filter((a) => a.type === 'cash');
     const r = await A.restoreFromText(serializeBackup(noBank, new Date()).json);
