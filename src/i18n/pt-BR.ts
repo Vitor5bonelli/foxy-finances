@@ -167,7 +167,7 @@ export const t = {
     futureInstallments: 'Parcelas futuras',
     noInstallments: 'Nenhuma parcela futura.',
     emergency: 'Reserva de emergência',
-    emergencyMonths: (n: string) => `${n} meses de despesas guardados`,
+    emergencyMonths: (n: string, single = false) => `${n} ${single ? 'mês' : 'meses'} de despesas guardados`,
     emergencyNoGoal: 'Marque uma meta como reserva de emergência',
     emergencyNoHistory: 'Registre alguns meses de gastos',
   },

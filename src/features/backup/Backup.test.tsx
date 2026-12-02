@@ -137,4 +137,9 @@ describe('Backup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Apagar tudo' }));
     await screen.findByText('Não foi possível apagar os dados. Tente novamente.');
   });
+
+  it('restore file input has no accept filter (Drive/WhatsApp may use octet-stream)', () => {
+    render(<Backup />);
+    expect(fileInput().hasAttribute('accept')).toBe(false);
+  });
 });

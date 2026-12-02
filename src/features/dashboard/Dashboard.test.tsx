@@ -94,5 +94,10 @@ describe('Dashboard', () => {
     fireEvent.click(within(row).getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(data.value.recurring.find((r) => r.id === 'rent')!.skipped).toContain('2026-12'));
   });
-});
 
+  it('shows no minus sign or status chip when spent and bill are zero', () => {
+    render(<Dashboard />);
+    expect(nbsp(screen.getByTestId('hero').textContent)).not.toContain('−');
+    expect(screen.queryByText('Paga')).toBeNull();
+  });
+});

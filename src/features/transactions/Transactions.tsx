@@ -72,7 +72,11 @@ export function Transactions() {
       </div>
       <select class="f-tx-cat" aria-label={t.transactions.category} value={categoryId} onChange={(e) => setCategoryId(e.currentTarget.value)}>
         <option value="">{t.transactions.category}: {t.transactions.all}</option>
-        {sortCategories(d.categories).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+        {(['expense', 'income'] as const).map((kind) => (
+          <optgroup key={kind} label={kind === 'expense' ? t.categories.expenses : t.categories.incomes}>
+            {sortCategories(d.categories.filter((c) => c.kind === kind)).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </optgroup>
+        ))}
       </select>
 
       {days.length === 0 && <EmptyState icon="list" text={d.transactions.some((tx) => ym(tx.date) === month) ? t.transactions.emptyFiltered : t.transactions.empty} />}

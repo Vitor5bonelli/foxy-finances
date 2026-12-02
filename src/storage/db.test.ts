@@ -122,4 +122,15 @@ describe('storage', () => {
     await expect(applyChanges({ transactions: { removeKeys: ['a'] }, budgets: { puts: [{ nokey: 1 }] } })).rejects.toBeDefined();
     expect((await loadAll()).transactions.map((x) => x.id)).toEqual(['a']);
   });
+
+  it('closes its connection when another tab upgrades the database', async () => {
+    await loadAll();
+    const upgraded = await new Promise<number>((res, rej) => {
+      const r = indexedDB.open('foxy-finances', 2);
+      r.onsuccess = () => { const v = r.result.version; r.result.close(); res(v); };
+      r.onerror = () => rej(r.error);
+      r.onblocked = () => setTimeout(() => rej(new Error('blocked')), 500);
+    });
+    expect(upgraded).toBe(2);
+  });
 });

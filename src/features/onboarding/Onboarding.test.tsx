@@ -62,4 +62,21 @@ describe('Onboarding', () => {
     expect(upsertAccount).not.toHaveBeenCalled();
     expect(upsertCard).not.toHaveBeenCalled();
   });
+
+  it('re-running the salary step updates the existing salary recurring instead of duplicating it', async () => {
+    const salaryCat = data.value.categories.find((c) => c.name === 'Salário' && c.kind === 'income')!;
+    const bank = data.value.accounts.find((a) => a.type === 'bank')!;
+    data.value = { ...data.value, recurring: [{
+      id: 'old-sal', type: 'income', amount: 100000, categoryId: salaryCat.id, method: 'pix_debit', accountId: bank.id,
+      dayOfMonth: 1, description: 'Salário', active: true, expected: true, skipped: [],
+    }] };
+    render(<Onboarding />);
+    await next(); await next(); await next();
+    fireEvent.click(screen.getByRole('button', { name: /Valor/ }));
+    press(['3', '0', '00', '00']);
+    fireEvent.click(screen.getByRole('button', { name: 'Pronto' }));
+    await next(); // salary
+    expect(upsertRecurring).toHaveBeenCalledTimes(1);
+    expect(upsertRecurring).toHaveBeenCalledWith(expect.objectContaining({ id: 'old-sal', amount: 300000 }));
+  });
 });

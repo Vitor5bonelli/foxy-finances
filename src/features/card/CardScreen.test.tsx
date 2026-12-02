@@ -74,4 +74,9 @@ describe('CardScreen', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Aumentar dia: Dia de fechamento' }));
     await waitFor(() => expect(data.value.cards[0].closingDay).toBe(4));
   });
+
+  it('hides the status chip for months with a zero bill', () => {
+    render(<CardScreen />);
+    expect(screen.queryByText('Paga')).toBeNull();
+  });
 });

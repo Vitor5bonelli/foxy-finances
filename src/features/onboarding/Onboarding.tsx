@@ -112,8 +112,9 @@ export function Onboarding() {
     const category = incomes.find((c) => c.name === 'Salário') ?? incomes[0];
     const bank = accounts.find((a) => a.type === 'bank') ?? accounts[0];
     if (!category || !bank) return;
+    const existing = d.recurring.find((r) => r.type === 'income' && r.expected && r.categoryId === category.id);
     await upsertRecurring({
-      id: newId(), type: 'income', amount: salary, categoryId: category.id, method: 'pix_debit', accountId: bank.id,
+      ...existing, id: existing?.id ?? newId(), type: 'income', amount: salary, categoryId: category.id, method: 'pix_debit', accountId: bank.id,
       dayOfMonth: salaryDay, description: T.salaryDescription, active: true, expected: true, skipped: [],
     });
   });

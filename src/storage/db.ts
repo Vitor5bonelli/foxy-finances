@@ -18,6 +18,11 @@ function getDb(): Promise<IDBPDatabase> {
         for (const s of STORES) db.createObjectStore(s, { keyPath: s === 'budgets' ? 'categoryId' : 'id' });
         db.createObjectStore('settings');
       },
+      blocking() {
+        // Another tab wants to upgrade: release our connection and reopen lazily afterwards.
+        dbPromise = null;
+        void p.then((db) => db.close());
+      },
     });
     p.catch(() => {
       if (dbPromise === p) dbPromise = null;

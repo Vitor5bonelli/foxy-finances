@@ -45,7 +45,7 @@ function BillDetail({ card, month, onClose, onPay }: { card: CreditCard; month: 
       <>
         <div class="fm-row">
           <span>{T.dueOn(formatShortBR(billDueDate(month, card)))}</span>
-          <Status status={billStatus(d.transactions, card, month, now)} />
+          {total > 0 && <Status status={billStatus(d.transactions, card, month, now)} />}
         </div>
         <div class="fm-row"><span class="fm-row-label">{T.total}</span><AmountDisplay cents={total} /></div>
         {paid > 0 && <div class="fm-row"><span class="fm-row-label">{T.paid}</span><AmountDisplay cents={paid} tone="income" /></div>}
@@ -145,7 +145,7 @@ function CardSection({ card }: { card: CreditCard }) {
               icon="card"
               title={T.billOf(monthName(m))}
               subtitle={T.dueOn(formatShortBR(billDueDate(m, card)))}
-              right={<span class="fm-right"><AmountDisplay cents={total} /><Status status={billStatus(txs, card, m, now)} /></span>}
+              right={<span class="fm-right"><AmountDisplay cents={total} />{total > 0 && <Status status={billStatus(txs, card, m, now)} />}</span>}
               onClick={() => setDetail(m)}
             />
           );
@@ -159,7 +159,7 @@ function CardSection({ card }: { card: CreditCard }) {
       />
       <PaySheet target={pay} today={now} onClose={() => setPay(null)} />
       <AmountSheet
-        open={limitOpen} title={T.limit} hint={T.limitHint} initial={card.limit ?? 0} itemKey={card.id}
+        open={limitOpen} title={T.limit} hint={T.limitHint} errorText={T.error} initial={card.limit ?? 0} itemKey={card.id}
         onClose={() => setLimitOpen(false)}
         onSave={(c) => upsertCard({ ...card, limit: c > 0 ? c : undefined })}
       />

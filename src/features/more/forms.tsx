@@ -59,8 +59,8 @@ export function DayStepper({ value, onChange, min = 1, max = 31, downLabel, upLa
   );
 }
 
-function AmountSheetBody({ initial, onSave, onDone, hint }: {
-  initial: Cents; onSave: (c: Cents) => Promise<void>; onDone: () => void; hint?: string;
+function AmountSheetBody({ initial, onSave, onDone, hint, errorText }: {
+  initial: Cents; onSave: (c: Cents) => Promise<void>; onDone: () => void; hint?: string; errorText?: string;
 }) {
   const [amount, setAmount] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -70,7 +70,7 @@ function AmountSheetBody({ initial, onSave, onDone, hint }: {
     setBusy(true);
     setError('');
     try { await onSave(amount); onDone(); } catch {
-      setError(t.budgets.error);
+      setError(errorText ?? t.budgets.error);
       setBusy(false);
     }
   };
@@ -85,12 +85,12 @@ function AmountSheetBody({ initial, onSave, onDone, hint }: {
 }
 
 /** Sheet with a keypad; `onSave` receives the cents (0 allowed — callers decide what 0 means). */
-export function AmountSheet({ open, title, initial, hint, onClose, onSave, itemKey }: {
-  open: boolean; title: string; initial: Cents; hint?: string; onClose: () => void; onSave: (c: Cents) => Promise<void>; itemKey?: string;
+export function AmountSheet({ open, title, initial, hint, errorText, onClose, onSave, itemKey }: {
+  open: boolean; title: string; initial: Cents; hint?: string; errorText?: string; onClose: () => void; onSave: (c: Cents) => Promise<void>; itemKey?: string;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={title}>
-      <AmountSheetBody key={itemKey} initial={initial} hint={hint} onSave={onSave} onDone={onClose} />
+      <AmountSheetBody key={itemKey} initial={initial} hint={hint} errorText={errorText} onSave={onSave} onDone={onClose} />
     </Sheet>
   );
 }

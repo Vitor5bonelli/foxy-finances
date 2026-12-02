@@ -176,4 +176,13 @@ describe('Transactions', () => {
       await waitFor(() => expect(within(sheet()).getByRole('alert').textContent).toBe('Lançamento não encontrado.'));
     });
   });
+
+  it('groups category filter options by kind so Outros is not ambiguous', () => {
+    setup();
+    render(<Transactions />);
+    const select = screen.getByLabelText('Categoria') as HTMLSelectElement;
+    const groups = [...select.querySelectorAll('optgroup')].map((g) => g.label);
+    expect(groups).toEqual(['Despesas', 'Receitas']);
+    expect(within(select.querySelectorAll('optgroup')[0] as HTMLElement).getAllByText('Outros')).toHaveLength(1);
+  });
 });

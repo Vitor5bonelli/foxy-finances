@@ -23,6 +23,7 @@ function Delta({ amount, prev }: { amount: Cents; prev: Cents }) {
   if (amount === prev) return <span class="fs-delta">{t.stats.same}</span>;
   const up = amount > prev;
   const p = pct0(Math.abs(amount - prev) / prev);
+  if (p === '0%') return <span class="fs-delta">{t.stats.same}</span>;
   return (
     <span class={`fs-delta ${up ? 'fs-delta-up' : 'fs-delta-down'}`} aria-label={up ? t.stats.upVs(p) : t.stats.downVs(p)}>
       {up ? '▲' : '▼'} {p}
@@ -178,7 +179,7 @@ export function Stats() {
         <div class="fs-big" data-testid="emergency-value">{emergencyText ?? '—'}</div>
         <p class="fs-hint">
           {emergencyText !== null
-            ? t.stats.emergencyMonths(emergencyText)
+            ? t.stats.emergencyMonths(emergencyText, emergency === 1)
             : hasEmergencyGoal
               ? t.stats.emergencyNoHistory
               : t.stats.emergencyNoGoal}

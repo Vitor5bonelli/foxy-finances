@@ -57,8 +57,8 @@ export function Dashboard() {
         <dl class="f-hero-lines">
           <div><dt>{T.received}</dt><dd>{formatBRL(sts.incomeReceived)}</dd></div>
           <div><dt>{T.expected}</dt><dd>{formatBRL(sts.expectedIncome)}</dd></div>
-          <div><dt>{T.spent}</dt><dd>−{formatBRL(sts.expenses)}</dd></div>
-          <div><dt>{T.pendingLabel}</dt><dd>−{formatBRL(sts.pendingExpenses)}</dd></div>
+          <div><dt>{T.spent}</dt><dd>{sts.expenses > 0 ? '−' : ''}{formatBRL(sts.expenses)}</dd></div>
+          <div><dt>{T.pendingLabel}</dt><dd>{sts.pendingExpenses > 0 ? '−' : ''}{formatBRL(sts.pendingExpenses)}</dd></div>
         </dl>
       </section>
 
@@ -89,7 +89,7 @@ export function Dashboard() {
                 <AmountDisplay cents={total} big />
                 <span class="f-muted f-bill-due">{T.dueOn(formatShortBR(billDueDate(month, card)))}</span>
               </div>
-              <span class={`f-status f-status-${status}`}>{T.status[status]}</span>
+              {total > 0 && <span class={`f-status f-status-${status}`}>{T.status[status]}</span>}
             </div>
             {paid > 0 && <p class="f-muted">{T.paidSoFar(formatBRL(paid))}</p>}
             {remaining > 0 && (

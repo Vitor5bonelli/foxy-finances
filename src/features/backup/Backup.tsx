@@ -160,7 +160,7 @@ export function Backup() {
 
       <Card>
         <p style={{ color: 'var(--text-muted)', margin: '0 0 12px' }}>{T.restoreHint}</p>
-        <input ref={input} type="file" accept="application/json,.json" hidden onChange={onFile} />
+        <input ref={input} type="file" hidden onChange={onFile} />
         <Button block variant="ghost" onClick={() => input.current?.click()}>{T.restore}</Button>
       </Card>
 
