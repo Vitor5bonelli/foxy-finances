@@ -35,7 +35,7 @@ export function IconPicker({ value, onChange }: { value: string; onChange: (v: s
 
 export function ColorPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   return (
-    <div class="fm-grid" role="group">
+    <div class="fm-swatches" role="group">
       {PALETTE.map((c) => (
         <button
           type="button" key={c} class={`fm-swatch${c === value ? ' sel' : ''}`} style={{ background: c }}

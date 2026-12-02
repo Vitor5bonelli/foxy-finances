@@ -14,6 +14,18 @@ if (!root) {
 await initStore();
 applyTheme(getTheme(data.value.settings.themeId));
 render(<App />, root);
+hideSplash();
+
+/** Fades out the static splash from index.html, keeping it up at least ~1.2 s so it can be read. */
+function hideSplash(): void {
+  const splash = document.getElementById('splash');
+  if (!splash) return;
+  const wait = Math.max(0, 1200 - performance.now());
+  setTimeout(() => {
+    splash.classList.add('out');
+    setTimeout(() => splash.remove(), 450);
+  }, wait);
+}
 
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshToday(); });
 window.addEventListener('focus', refreshToday);

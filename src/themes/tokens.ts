@@ -16,4 +16,10 @@ export function applyTheme(t: Theme): void {
     document.head.appendChild(meta);
   }
   meta.setAttribute('content', t.tokens.bg);
+  // Remembered so the static splash screen (index.html) can paint in this theme before JS loads.
+  try {
+    localStorage.setItem('foxy-splash', JSON.stringify({
+      bg: t.tokens.bg, text: t.tokens.text, muted: t.tokens['text-muted'], primary: t.tokens.primary,
+    }));
+  } catch { /* storage unavailable: splash falls back to Raposa colors */ }
 }

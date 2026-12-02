@@ -7,8 +7,49 @@
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons/icon.svg" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
     <title>Foxy Finances</title>
+    <style>
+      #splash {
+        --s-bg: #16130f; --s-text: #f4ece2; --s-muted: #a89a8a; --s-primary: #ff7a1a;
+        position: fixed; inset: 0; z-index: 9999;
+        display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px;
+        background: var(--s-bg); color: var(--s-text);
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        transition: opacity 0.4s ease;
+      }
+      #splash.out { opacity: 0; pointer-events: none; }
+      #splash img { width: 104px; height: 104px; border-radius: 26px; }
+      #splash .sator {
+        display: grid; grid-template-columns: repeat(5, 1.6em); grid-auto-rows: 1.6em;
+        font-size: 18px; font-weight: 700; letter-spacing: 0;
+      }
+      #splash .sator span { display: flex; align-items: center; justify-content: center; color: var(--s-muted); }
+      #splash .sator span.t { color: var(--s-primary); }
+      @media (prefers-reduced-motion: reduce) { #splash { transition: none; } }
+    </style>
   </head>
   <body>
+    <div id="splash" role="img" aria-label="Foxy Finances — SATOR AREPO TENET OPERA ROTAS">
+      <img src="/icons/icon.svg" alt="" />
+      <div class="sator" aria-hidden="true"></div>
+    </div>
+    <script>
+      (function () {
+        var s = document.getElementById('splash');
+        try {
+          var c = JSON.parse(localStorage.getItem('foxy-splash') || 'null');
+          if (c) {
+            ['bg', 'text', 'muted', 'primary'].forEach(function (k) { if (c[k]) s.style.setProperty('--s-' + k, c[k]); });
+            if (c.bg) document.querySelector('meta[name="theme-color"]').setAttribute('content', c.bg);
+          }
+        } catch (e) {}
+        var words = ['SATOR', 'AREPO', 'TENET', 'OPERA', 'ROTAS'];
+        var html = '';
+        for (var r = 0; r < 5; r++) for (var i = 0; i < 5; i++) {
+          html += '<span' + (r === 2 || i === 2 ? ' class="t"' : '') + '>' + words[r][i] + '</span>';
+        }
+        s.querySelector('.sator').innerHTML = html;
+      })();
+    </script>
     <div id="app"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
