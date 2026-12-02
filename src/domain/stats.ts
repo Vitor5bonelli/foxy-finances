@@ -33,15 +33,20 @@ export function monthlySeries(txs: Transaction[], end: YearMonth, n: number): ({
 }
 
 export function averages(txs: Transaction[], current: YearMonth, n: number): { income: Cents; expenses: Cents } {
-  if (n <= 0) return { income: 0, expenses: 0 };
+  const earliest = txs.reduce<YearMonth | null>((m, t) => (m === null || ym(t.date) < m ? ym(t.date) : m), null);
   let income = 0;
   let expenses = 0;
+  let months = 0;
   for (let i = 1; i <= n; i++) {
-    const s = monthSummary(txs, addMonths(current, -i));
+    const month = addMonths(current, -i);
+    if (earliest === null || month < earliest) continue;
+    const s = monthSummary(txs, month);
     income += s.income;
     expenses += s.expenses;
+    months++;
   }
-  return { income: Math.round(income / n), expenses: Math.round(expenses / n) };
+  if (months === 0) return { income: 0, expenses: 0 };
+  return { income: Math.round(income / months), expenses: Math.round(expenses / months) };
 }
 
 export function spendPace(txs: Transaction[], month: YearMonth, today: ISODate): { perDay: Cents; projected: Cents } {

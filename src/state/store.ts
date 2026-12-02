@@ -9,6 +9,14 @@ import { t } from '../i18n/pt-BR';
 export const data = signal<AppData>(createSeedData(newId));
 export const today = signal<ISODate>(todayISO());
 export const selectedMonth = signal<YearMonth>(ym(todayISO()));
+export function refreshToday(): void {
+  const old = today.value;
+  const now = todayISO();
+  if (now === old) return;
+  const followed = selectedMonth.value === ym(old);
+  today.value = now;
+  if (followed) selectedMonth.value = ym(now);
+}
 export const ready = signal(false);
 export const loadError = signal<string | null>(null);
 

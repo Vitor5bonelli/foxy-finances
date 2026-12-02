@@ -62,7 +62,7 @@ describe('Stats', () => {
       transactions: [tx({ amount: 20000, date: '2026-11-05' })],
     };
     render(<Stats />);
-    // 6-month avg expenses = 20000/6 = 3333; 60000/3333 = 18
-    expect(screen.getByTestId('emergency-value').textContent).toMatch(/^18/);
+    // only 1 month of history: avg expenses = 20000; 60000/20000 = 3
+    expect(screen.getByTestId('emergency-value').textContent).toMatch(/^3/);
   });
 });

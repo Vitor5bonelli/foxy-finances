@@ -14,6 +14,12 @@ export function pendingRecurring(list: Recurring[], month: YearMonth, txs: Trans
   return list.filter((r) => r.active && !r.skipped.includes(month) && !isConfirmed(r, month, txs));
 }
 
+/** The one pending recurring of this type/category for the date's month, or undefined if none or ambiguous. */
+export function findMatchingRecurring(list: Recurring[], type: 'income' | 'expense', categoryId: string, date: ISODate, txs: Transaction[]): Recurring | undefined {
+  const matches = pendingRecurring(list, ym(date), txs).filter((r) => r.type === type && r.categoryId === categoryId);
+  return matches.length === 1 ? matches[0] : undefined;
+}
+
 export function confirmRecurring(
   r: Recurring,
   month: YearMonth,

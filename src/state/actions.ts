@@ -10,11 +10,12 @@ import { newId } from '../domain/ids';
 import { createSeedData } from '../storage/seed';
 import { applyChanges, put, remove, replaceAll, saveSettings } from '../storage/db';
 import { t as i18n } from '../i18n/pt-BR';
+import { sortAccounts } from './selectors';
 import { data, today } from './store';
 
 export interface ExpenseInput {
   amount: Cents; date: ISODate; categoryId: string; description?: string; method: Method;
-  accountId?: string; cardId?: string; installments?: number;
+  accountId?: string; cardId?: string; installments?: number; recurringId?: string;
 }
 
 const E = i18n.errors;
@@ -65,13 +66,13 @@ async function addExpenseImpl(i: ExpenseInput): Promise<void> {
       { amount: i.amount, count, date: i.date, categoryId: i.categoryId, description: i.description, cardId: card.id },
       card, newId, Date.now(),
     );
-    return commitTx(txs);
+    return commitTx(i.recurringId && count === 1 ? txs.map((x) => ({ ...x, recurringId: i.recurringId })) : txs);
   }
-  const accountId = i.accountId ?? d.accounts.find((a) => a.type === (i.method === 'cash' ? 'cash' : 'bank'))?.id;
+  const accountId = i.accountId ?? sortAccounts(d.accounts).find((a) => a.type === (i.method === 'cash' ? 'cash' : 'bank'))?.id;
   if (!accountId) throw new Error(E.noAccount);
   await commitTx([{
     id: newId(), type: 'expense', amount: i.amount, date: i.date, categoryId: i.categoryId, description: i.description,
-    method: i.method, accountId, createdAt: Date.now(),
+    method: i.method, accountId, recurringId: i.recurringId, createdAt: Date.now(),
   }]);
 }
 

@@ -5,6 +5,8 @@ import { createSeedData } from '../storage/seed';
 import { newId } from '../domain/ids';
 import { data, initStore, today } from './store';
 import * as A from './actions';
+import { pendingRecurring } from '../domain/recurring';
+import { safeToSpend } from '../domain/cashflow';
 
 beforeEach(async () => {
   await closeDb();
@@ -36,6 +38,30 @@ describe('addExpense', () => {
     const [p, c] = data.value.transactions;
     expect(p.accountId).toBe(data.value.accounts.find((a) => a.type === 'bank')!.id);
     expect(c.accountId).toBe(data.value.accounts.find((a) => a.type === 'cash')!.id);
+  });
+});
+
+describe('addExpense account default and recurring link', () => {
+  it('defaults to the first account in sortAccounts order, not data order', async () => {
+    const d = data.value;
+    const z = { id: 'zz', name: 'Zeta', type: 'bank' as const, initialBalance: 0 };
+    const a = { id: 'aa', name: 'Alfa', type: 'bank' as const, initialBalance: 0 };
+    data.value = { ...d, accounts: [z, a, ...d.accounts] };
+    await A.addExpense({ amount: 100, date: '2026-12-01', categoryId: cat().id, method: 'pix_debit' });
+    expect(data.value.transactions[0].accountId).toBe('aa');
+  });
+  it('salary logged with a recurringId leaves nothing pending and counts once', async () => {
+    const incCat = data.value.categories.find((c) => c.kind === 'income')!;
+    const acc = data.value.accounts[0];
+    await A.upsertRecurring({ id: 'rs', type: 'income', amount: 300000, categoryId: incCat.id, method: 'pix_debit', accountId: acc.id, dayOfMonth: 5, description: 'S', active: true, expected: true, skipped: [] });
+    await A.addIncome({ amount: 300000, date: '2026-12-05', categoryId: incCat.id, accountId: acc.id, recurringId: 'rs' });
+    const d = data.value;
+    expect(pendingRecurring(d.recurring, '2026-12', d.transactions)).toEqual([]);
+    expect(safeToSpend({ txs: d.transactions, recurring: d.recurring, cards: d.cards, month: '2026-12', today: '2026-12-06' }).total).toBe(300000);
+  });
+  it('addExpense persists recurringId', async () => {
+    await A.addExpense({ amount: 100, date: '2026-12-01', categoryId: cat().id, method: 'pix_debit', recurringId: 'rx' });
+    expect(data.value.transactions[0].recurringId).toBe('rx');
   });
 });
 

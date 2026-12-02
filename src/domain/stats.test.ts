@@ -28,8 +28,14 @@ describe('monthSummary / series / averages', () => {
     expect(s.map((x) => x.month)).toEqual(['2026-10', '2026-11', '2026-12']);
     expect(s[1].expenses).toBe(10000);
   });
-  it('averages exclude current, divide by n', () => {
-    expect(averages(txs, '2026-12', 3)).toEqual({ income: Math.round(50000 / 3), expenses: Math.round(40000 / 3) });
+  it('averages exclude current, divide by months with history (earliest 2026-10 -> 2 months)', () => {
+    expect(averages(txs, '2026-12', 3)).toEqual({ income: 25000, expenses: 20000 });
+  });
+  it('one month of history divides by 1; none gives zeros', () => {
+    const one = [ex(30000, '2026-11-05')];
+    expect(averages(one, '2026-12', 6)).toEqual({ income: 0, expenses: 30000 });
+    expect(emergencyFundMonths([{ id: 'g', name: "r", target: 1, icon: "x", color: "#000", isEmergencyFund: true } as Goal], [{ id: 'c', goalId: 'g', amount: 60000, date: '2026-11-06' }], one, '2026-12')).toBe(2);
+    expect(averages([ex(5, '2026-12-02')], '2026-12', 6)).toEqual({ income: 0, expenses: 0 });
   });
 });
 

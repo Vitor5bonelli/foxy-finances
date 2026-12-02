@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { confirmRecurring, isConfirmed, pendingRecurring, recurringDate } from './recurring';
+import { confirmRecurring, findMatchingRecurring, isConfirmed, pendingRecurring, recurringDate } from './recurring';
 import type { CreditCard, Recurring, Transaction } from './types';
 
 const salary: Recurring = { id: 'r1', type: 'income', amount: 300000, categoryId: 'sal', method: 'pix_debit', accountId: 'a1', dayOfMonth: 5, description: 'Salário', active: true, expected: true, skipped: [] };
@@ -35,5 +35,19 @@ describe('recurring', () => {
   });
   it('throws when card is missing', () => {
     expect(() => confirmRecurring(netflix, '2026-12', {}, [], () => 'x', 1)).toThrow();
+  });
+});
+
+describe('findMatchingRecurring', () => {
+  it('returns the single pending recurring of same type and category', () => {
+    expect(findMatchingRecurring([salary, netflix], 'income', 'sal', '2026-12-20', [])).toBe(salary);
+  });
+  it('returns undefined when none, confirmed, skipped, inactive, or ambiguous', () => {
+    expect(findMatchingRecurring([salary], 'expense', 'sal', '2026-12-20', [])).toBeUndefined();
+    expect(findMatchingRecurring([salary], 'income', 'other', '2026-12-20', [])).toBeUndefined();
+    expect(findMatchingRecurring([salary], 'income', 'sal', '2026-12-20', [tx({ recurringId: 'r1' })])).toBeUndefined();
+    expect(findMatchingRecurring([{ ...salary, skipped: ['2026-12'] }], 'income', 'sal', '2026-12-20', [])).toBeUndefined();
+    expect(findMatchingRecurring([{ ...salary, active: false }], 'income', 'sal', '2026-12-20', [])).toBeUndefined();
+    expect(findMatchingRecurring([salary, { ...salary, id: 'r9' }], 'income', 'sal', '2026-12-20', [])).toBeUndefined();
   });
 });

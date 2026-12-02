@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { AmountDisplay, Banner, Button, Chip, Field, Icon, Keypad, SegmentedControl, Sheet } from '../../ui';
 import { quickAddOpen, quickAddPrefill } from '../../app/router';
 import { addExpense, addIncome, addTransfer } from '../../state/actions';
-import { data, today } from '../../state/store';
+import { data, refreshToday, today } from '../../state/store';
 import { sortAccounts, sortCategories } from '../../state/selectors';
 import { MAX_CENTS, formatBRL, splitInstallments } from '../../domain/money';
 import { billMonthFor } from '../../domain/bills';
+import { findMatchingRecurring } from '../../domain/recurring';
 import { formatShortBR } from '../../domain/dates';
 import type { Cents, Method, TxType } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
@@ -18,17 +19,18 @@ const TYPES: { value: TxType; label: string }[] = [
 
 interface Form {
   type: TxType; amount: Cents; categoryId: string; method: Method; installments: number;
-  date: string; description: string; accountId: string; toAccountId: string;
+  date: string; description: string; accountId: string; toAccountId: string; payAccountId: string;
 }
 
 function initialForm(): Form {
+  refreshToday();
   const accounts = sortAccounts(data.value.accounts);
   const p = quickAddPrefill.value ?? {};
   const accountId = p.accountId ?? accounts[0]?.id ?? '';
   return {
     type: p.type ?? 'expense', amount: p.amount ?? 0, categoryId: p.categoryId ?? '', method: p.method ?? 'pix_debit',
     installments: p.installments ?? 1, date: p.date ?? today.value, description: p.description ?? '',
-    accountId, toAccountId: accounts.find((a) => a.id !== accountId)?.id ?? '',
+    accountId, toAccountId: accounts.find((a) => a.id !== accountId)?.id ?? '', payAccountId: '',
   };
 }
 
@@ -56,6 +58,10 @@ export function QuickAdd() {
   const accounts = sortAccounts(d.accounts);
   const categories = sortCategories(d.categories.filter((c) => !c.archived && c.kind === type));
   const card = d.cards.find((c) => c.id === quickAddPrefill.value?.cardId) ?? d.cards[0];
+  const payType = form.method === 'cash' ? 'cash' : 'bank';
+  const payAccounts = type === 'expense' && form.method !== 'credit' ? accounts.filter((a) => a.type === payType) : [];
+  const preferred = payType === 'bank' ? payAccounts.find((a) => a.id === card?.payFromAccountId) : undefined;
+  const expenseAccountId = payAccounts.some((a) => a.id === form.payAccountId) ? form.payAccountId : (preferred ?? payAccounts[0])?.id;
   const isCredit = type === 'expense' && form.method === 'credit' && !!card;
 
   const amountOk = amount > 0 && amount <= MAX_CENTS;
@@ -72,13 +78,15 @@ export function QuickAdd() {
     setError(false);
     const description = form.description.trim() || undefined;
     try {
+      const recurringId = type === 'transfer' ? undefined
+        : findMatchingRecurring(d.recurring, type, form.categoryId, form.date, d.transactions)?.id;
       if (type === 'expense') {
         await addExpense({
-          amount, date: form.date, categoryId: form.categoryId, description, method: form.method,
-          ...(isCredit ? { cardId: card!.id, installments: form.installments } : {}),
+          amount, date: form.date, categoryId: form.categoryId, description, method: form.method, recurringId,
+          ...(isCredit ? { cardId: card!.id, installments: form.installments } : { accountId: expenseAccountId }),
         });
       } else if (type === 'income') {
-        await addIncome({ amount, date: form.date, categoryId: form.categoryId, accountId: form.accountId, description });
+        await addIncome({ amount, date: form.date, categoryId: form.categoryId, accountId: form.accountId, description, recurringId });
       } else {
         await addTransfer({ amount, date: form.date, accountId: form.accountId, toAccountId: form.toAccountId, description });
       }
@@ -141,6 +149,14 @@ export function QuickAdd() {
                 <small>{t.add.billOn(monthLabel(billMonthFor(form.date, card!)))}</small>
               </span>
             </div>
+          </Field>
+        )}
+
+        {payAccounts.length > 1 && (
+          <Field label={t.add.account} id="qa-pay">
+            <select id="qa-pay" value={expenseAccountId} onChange={(e) => patch({ payAccountId: e.currentTarget.value })}>
+              {payAccounts.map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}
+            </select>
           </Field>
         )}
 
