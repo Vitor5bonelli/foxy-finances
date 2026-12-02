@@ -195,7 +195,7 @@ export function Onboarding() {
       body = (
         <>
           {head(T.themeTitle, T.themeText)}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+          <div class="f-theme-grid">
             {THEMES.map((th) => (
               <button
                 type="button"

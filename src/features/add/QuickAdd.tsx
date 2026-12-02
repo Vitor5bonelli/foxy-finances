@@ -4,10 +4,10 @@ import { quickAddOpen, quickAddPrefill } from '../../app/router';
 import { addExpense, addIncome, addTransfer } from '../../state/actions';
 import { data, refreshToday, today } from '../../state/store';
 import { sortAccounts, sortCategories } from '../../state/selectors';
-import { MAX_CENTS, formatBRL, splitInstallments } from '../../domain/money';
+import { formatBRL, isValidAmount, splitInstallments } from '../../domain/money';
 import { billMonthFor } from '../../domain/bills';
 import { findMatchingRecurring } from '../../domain/recurring';
-import { formatShortBR } from '../../domain/dates';
+import { monthShortLabel } from '../../domain/dates';
 import type { Cents, Method, TxType } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
 
@@ -34,7 +34,7 @@ function initialForm(): Form {
   };
 }
 
-const monthLabel = (billMonth: string) => formatShortBR(`${billMonth}-01`).split(' de ')[1] ?? billMonth;
+const monthLabel = (billMonth: string) => monthShortLabel(billMonth) ?? billMonth;
 
 export function QuickAdd() {
   const open = quickAddOpen.value;
@@ -64,7 +64,7 @@ export function QuickAdd() {
   const expenseAccountId = payAccounts.some((a) => a.id === form.payAccountId) ? form.payAccountId : (preferred ?? payAccounts[0])?.id;
   const isCredit = type === 'expense' && form.method === 'credit' && !!card;
 
-  const amountOk = amount > 0 && amount <= MAX_CENTS;
+  const amountOk = isValidAmount(amount);
   const valid = amountOk && (type === 'transfer'
     ? !!form.accountId && !!form.toAccountId && form.accountId !== form.toAccountId
     : !!form.categoryId && (type === 'expense' ? form.method !== 'credit' || !!card : !!form.accountId));

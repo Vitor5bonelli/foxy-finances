@@ -6,7 +6,7 @@ import { addContribution, deleteGoal, upsertGoal } from '../../state/actions';
 import { data, today } from '../../state/store';
 import { PALETTE } from '../../storage/seed';
 import { goalBalance } from '../../domain/stats';
-import { MAX_CENTS, formatBRL } from '../../domain/money';
+import { formatBRL, isValidAmount } from '../../domain/money';
 import { formatDateBR } from '../../domain/dates';
 import { newId } from '../../domain/ids';
 import type { Cents, Goal } from '../../domain/types';
@@ -23,7 +23,7 @@ function ContributionBody({ goal, balance, initialMode, onDone }: { goal: Goal; 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const tooMuch = mode === 'withdraw' && amount > balance;
-  const valid = amount > 0 && amount <= MAX_CENTS && !tooMuch;
+  const valid = isValidAmount(amount) && !tooMuch;
   const go = async () => {
     if (!valid || busy) return;
     setBusy(true);
@@ -53,7 +53,7 @@ function GoalForm({ goal, onDone, onRemove }: { goal: Goal | null; onDone: () =>
   const [emergency, setEmergency] = useState(goal?.isEmergencyFund ?? false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const valid = name.trim() !== '' && target > 0 && target <= MAX_CENTS;
+  const valid = name.trim() !== '' && isValidAmount(target);
   const go = async () => {
     if (!valid || busy) return;
     setBusy(true);

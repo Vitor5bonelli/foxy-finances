@@ -4,7 +4,7 @@ import { data } from '../../state/store';
 import { t } from '../../i18n/pt-BR';
 import './more.css';
 
-export const APP_VERSION = '1.0.0';
+const APP_VERSION = '1.0.0';
 const T = t.more;
 
 const ITEMS: { path: string; icon: string; title: string; hint: string }[] = [

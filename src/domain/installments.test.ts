@@ -39,6 +39,12 @@ describe('regenerateGroup', () => {
     expect(r.add[0].installment).toMatchObject({ groupId: group[0].installment!.groupId, count: 12, totalAmount: 120000 });
     expect(r.add[0]).toMatchObject({ categoryId: 'cat', description: 'TV', date: '2026-12-20', cardId: 'c1' });
   });
+  it('falls back to the purchase month when a bill month is missing', () => {
+    const group = createCreditPurchase({ amount: 60000, count: 2, date: '2026-12-20', categoryId: 'cat', cardId: 'c1' }, card, newId, 1);
+    group[0] = { ...group[0], billMonth: undefined };
+    const r = regenerateGroup(group, 60000, 2, card, () => false, newId, 2);
+    expect(r.add.map((t) => t.billMonth)).toEqual(['2026-12', '2027-01']);
+  });
   it('starts at the original first bill when none is paid', () => {
     const group = createCreditPurchase({ amount: 60000, count: 3, date: '2026-12-20', categoryId: 'cat', cardId: 'c1' }, card, newId, 1);
     const r = regenerateGroup(group, 90000, 2, card, () => false, newId, 2);

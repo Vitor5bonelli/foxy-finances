@@ -1,4 +1,4 @@
-.fs-stats { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.fs-stats { display: flex; flex-direction: column; gap: 16px; padding: 0; }
 .fs-dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 6px; flex: none; }
 .fs-center-amount { font-weight: 700; font-size: 1.05rem; }
 .fs-center-label { font-size: 0.75rem; color: var(--text-muted); }

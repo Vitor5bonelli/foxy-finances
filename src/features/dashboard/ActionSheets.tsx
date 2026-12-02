@@ -2,7 +2,7 @@ import { useState } from 'preact/hooks';
 import { AmountDisplay, Banner, Button, Field, Keypad, Sheet } from '../../ui';
 import { confirmRecurringFor, payBill } from '../../state/actions';
 import { daysInMonth, formatShortBR } from '../../domain/dates';
-import { MAX_CENTS } from '../../domain/money';
+import { isValidAmount } from '../../domain/money';
 import type { Cents, CreditCard, ISODate, Recurring, YearMonth } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
 
@@ -18,7 +18,7 @@ function AmountForm({ initial, date: initialDate, min, max, label, onDone, submi
   const [date, setDate] = useState(initialDate);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const valid = amount > 0 && amount <= MAX_CENTS && !!date && (!min || date >= min) && (!max || date <= max);
+  const valid = isValidAmount(amount) && !!date && (!min || date >= min) && (!max || date <= max);
   const go = async () => {
     if (!valid || busy) return;
     setBusy(true);

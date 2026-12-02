@@ -4,7 +4,7 @@ import { deleteTransaction, updateTransaction } from '../../state/actions';
 import { data, today } from '../../state/store';
 import { sortCategories } from '../../state/selectors';
 import { billStatus } from '../../domain/bills';
-import { MAX_CENTS } from '../../domain/money';
+import { MAX_CENTS, isValidAmount } from '../../domain/money';
 import type { Cents, Transaction } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
 
@@ -39,7 +39,7 @@ function EditForm({ tx, onClose }: { tx: Transaction; onClose: () => void }) {
 
   const isTransfer = tx.type === 'transfer';
   const categories = sortCategories(data.value.categories.filter((c) => c.kind === tx.type && (!c.archived || c.id === tx.categoryId)));
-  const valid = amount > 0 && amount <= MAX_CENTS && !!date && (isTransfer || !!categoryId);
+  const valid = isValidAmount(amount) && !!date && (isTransfer || !!categoryId);
   const tone = tx.type === 'income' ? 'income' : tx.type === 'expense' ? 'expense' : 'neutral';
   const amountChanged = amount !== tx.amount;
   const blockAll = ask === 'save' && !!tx.installment && amountChanged && paidInGroup(tx).selfPaid;

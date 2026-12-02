@@ -1,7 +1,7 @@
 .fm-screen { display: flex; flex-direction: column; }
-.fm-header { display: flex; align-items: center; gap: 4px; margin: 0 0 12px -8px; }
+.fm-header { display: flex; align-items: center; gap: 4px; margin: 0 0 12px; }
 .fm-header h1 { font-size: 1.35rem; font-weight: 800; }
-.fm-back { font-size: 1.8rem; line-height: 1; color: var(--text); }
+.fm-back { font-size: 1.8rem; line-height: 1; color: var(--text); width: 44px; height: 44px; margin-left: -14px; border-radius: 0; }
 .fm-muted { color: var(--text-muted); font-size: 0.85rem; }
 .fm-gap-top { margin-top: 14px; }
 .fm-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 12px; }

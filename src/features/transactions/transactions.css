@@ -1,7 +1,8 @@
 .f-tx { display: flex; flex-direction: column; gap: 12px; }
 .f-tx-search { border-radius: var(--radius-lg); }
-.f-tx-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; }
-.f-tx-chips .f-chip { flex: none; }
+.f-chip-row.f-tx-chips { overflow-x: auto; flex-wrap: nowrap; padding-bottom: 2px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.f-tx-chips::-webkit-scrollbar { display: none; }
+.f-tx-chips .f-chip { flex: none; min-height: 36px; padding: 0 14px; }
 .f-tx-day { margin-top: 6px; }
 .f-tx-day-head {
   display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px 6px;

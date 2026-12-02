@@ -18,12 +18,12 @@ const dot = (color: string) => ({ width: '10px', height: '10px', borderRadius: '
 export function ThemePreview({ theme }: { theme: Theme }) {
   const k = theme.tokens;
   return (
-    <div aria-hidden="true" style={{ background: k.bg, borderRadius: k['radius-md'], padding: '10px', border: `1px solid ${k.border}` }}>
-      <div style={{ background: k.surface, borderRadius: k['radius-sm'], padding: '10px', display: 'grid', gap: '8px' }}>
+    <div aria-hidden="true" style={{ background: k.bg, borderRadius: k['radius-md'], padding: '6px', border: `1px solid ${k.border}` }}>
+      <div style={{ background: k.surface, borderRadius: k['radius-sm'], padding: '8px', display: 'grid', gap: '8px' }}>
         <div style={{ height: '6px', width: '60%', borderRadius: '3px', background: k['text-muted'] }} />
         <div style={{ height: '10px', width: '85%', borderRadius: '5px', background: k.text }} />
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ background: k.primary, color: k['primary-contrast'], borderRadius: '999px', padding: '3px 12px', fontSize: '11px', fontWeight: 700 }}>Aa</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <span style={{ background: k.primary, color: k['primary-contrast'], borderRadius: '999px', padding: '2px 8px', fontSize: '11px', fontWeight: 700 }}>Aa</span>
           <span style={dot(k.income)} />
           <span style={dot(k.expense)} />
         </div>
@@ -131,7 +131,7 @@ function ThemeGrid() {
     void updateSettings({ themeId: theme.id });
   };
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+    <div class="f-theme-grid">
       {THEMES.map((theme) => {
         const on = theme.id === active;
         return (

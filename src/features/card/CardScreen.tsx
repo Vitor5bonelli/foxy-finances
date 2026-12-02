@@ -7,15 +7,14 @@ import { recalcOpenBills, upsertCard } from '../../state/actions';
 import { data, today } from '../../state/store';
 import { sortAccounts, sortCategories } from '../../state/selectors';
 import { openBillTotal } from '../../domain/cashflow';
-import { billDueDate, billPaid, billStatus, billTotal, listBillMonths } from '../../domain/bills';
+import { type BillStatus, billDueDate, billPaid, billStatus, billTotal, listBillMonths } from '../../domain/bills';
 import { formatBRL } from '../../domain/money';
-import { formatMonthBR, formatShortBR } from '../../domain/dates';
+import { formatShortBR, monthName } from '../../domain/dates';
 import type { Cents, CreditCard, Transaction, YearMonth } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
 import '../more/more.css';
 
 const T = t.card;
-const monthName = (m: YearMonth) => formatMonthBR(m).split(' de ')[0];
 
 /** Bill months to show: every month with items, plus the currently open one; latest first. */
 export function billMonthsFor(txs: Transaction[], card: CreditCard, now: string): YearMonth[] {
@@ -24,7 +23,7 @@ export function billMonthsFor(txs: Transaction[], card: CreditCard, now: string)
   return [...set].sort().reverse();
 }
 
-function Status({ status }: { status: string }) {
+function Status({ status }: { status: BillStatus }) {
   return <span class={`fm-status fm-status-${status}`}>{T.status[status]}</span>;
 }
 

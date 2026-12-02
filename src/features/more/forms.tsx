@@ -6,7 +6,7 @@ import { t } from '../../i18n/pt-BR';
 import './more.css';
 
 /** Icon names offered by pickers (those used by the seeded categories plus a few generic ones). */
-export const PICKER_ICONS = [
+const PICKER_ICONS = [
   'food', 'cart', 'bus', 'home', 'bolt', 'health', 'party', 'bag', 'repeat', 'book',
   'paw', 'gift', 'wallet', 'laptop', 'refund', 'card', 'target', 'tag', 'dots',
 ];

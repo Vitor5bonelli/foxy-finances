@@ -18,7 +18,7 @@ export function sumAmounts(txs: Transaction[]): Cents {
   return txs.reduce((s, t) => s + t.amount, 0);
 }
 
-export interface SafeToSpend {
+interface SafeToSpend {
   total: Cents;
   incomeReceived: Cents;
   expectedIncome: Cents;

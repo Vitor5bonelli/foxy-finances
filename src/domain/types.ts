@@ -6,7 +6,7 @@ export type TxType = 'expense' | 'income' | 'transfer';
 export interface Account { id: string; name: string; type: 'bank' | 'cash'; initialBalance: Cents }
 export interface CreditCard { id: string; name: string; closingDay: number; dueDay: number; limit?: Cents; payFromAccountId: string }
 export interface Category { id: string; name: string; icon: string; color: string; kind: 'expense' | 'income'; archived: boolean }
-export interface Installment { groupId: string; index: number /*1-based*/; count: number; totalAmount: Cents }
+interface Installment { groupId: string; index: number /*1-based*/; count: number; totalAmount: Cents }
 export interface Transaction {
   id: string; type: TxType; amount: Cents; date: ISODate; categoryId?: string; description?: string;
   method?: Method;            // expenses/income only
@@ -20,7 +20,7 @@ export interface Budget { categoryId: string; monthlyLimit: Cents }
 export interface Goal { id: string; name: string; target: Cents; deadline?: ISODate; icon: string; color: string; isEmergencyFund: boolean }
 export interface GoalContribution { id: string; goalId: string; amount: Cents; date: ISODate }
 /** A user-uploaded logo, downscaled to a small PNG data URL. */
-export interface CustomLogo { id: string; dataUrl: string }
+interface CustomLogo { id: string; dataUrl: string }
 export interface Settings {
   themeId: string; lastBackupAt: number | null; onboardingDone: boolean; backupReminderDays: number; persistGranted: boolean | null; totalBudget?: Cents;
   /** Uploaded logos; absent on older data. */

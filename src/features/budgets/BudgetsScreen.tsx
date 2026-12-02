@@ -6,7 +6,7 @@ import { deleteBudget, updateSettings, upsertBudget } from '../../state/actions'
 import { data, selectedMonth } from '../../state/store';
 import { sortCategories } from '../../state/selectors';
 import { budgetStatus, monthSummary, type BudgetLevel } from '../../domain/stats';
-import { formatBRL } from '../../domain/money';
+import { formatBRL, formatPct } from '../../domain/money';
 import { t } from '../../i18n/pt-BR';
 import '../more/more.css';
 
@@ -14,7 +14,6 @@ const T = t.budgets;
 const TOTAL = '__total__';
 const barLevel = (l: BudgetLevel) => (l === 'warning' ? 'warn' : l);
 const levelOf = (ratio: number): BudgetLevel => (ratio > 1 ? 'danger' : ratio >= 0.8 ? 'warning' : 'ok');
-const pct = (ratio: number) => `${Math.round(ratio * 100)}%`;
 
 export function BudgetsScreen() {
   const [editing, setEditing] = useState<string | null>(null);
@@ -41,12 +40,12 @@ export function BudgetsScreen() {
       <MonthPicker value={month} onChange={(m) => { selectedMonth.value = m; }} />
 
       <Card title={T.total}>
-        <button type="button" class="fm-meter-head f-press" onClick={() => setEditing(TOTAL)}>
+        <button type="button" class="fm-meter-head f-press" style={{ minHeight: '44px' }} onClick={() => setEditing(TOTAL)}>
           <span class="fm-meter-text">
             <strong>{d.settings.totalBudget ? formatBRL(d.settings.totalBudget) : sumLimits > 0 ? `${T.sumOfLimits}: ${formatBRL(sumLimits)}` : T.noTotal}</strong>
             {totalLimit > 0 && <span class="fm-muted">{T.spentOf(formatBRL(spent), formatBRL(totalLimit))}</span>}
           </span>
-          {totalLimit > 0 && <span class="fm-meter-pct">{pct(totalRatio)}</span>}
+          {totalLimit > 0 && <span class="fm-meter-pct">{formatPct(totalRatio)}</span>}
           <span class="fm-chev"><Icon name="edit" size={18} /></span>
         </button>
         {totalLimit > 0 && <ProgressBar ratio={totalRatio} level={barLevel(levelOf(totalRatio))} />}
@@ -64,7 +63,7 @@ export function BudgetsScreen() {
                   <strong>{c.name}</strong>
                   <span class="fm-muted">{s ? T.spentOf(formatBRL(s.spent), formatBRL(s.limit)) : T.noLimit}</span>
                 </span>
-                {s && <span class="fm-meter-pct">{pct(s.ratio)}</span>}
+                {s && <span class="fm-meter-pct">{formatPct(s.ratio)}</span>}
               </button>
               {s && <ProgressBar ratio={s.ratio} level={barLevel(s.level)} />}
             </div>

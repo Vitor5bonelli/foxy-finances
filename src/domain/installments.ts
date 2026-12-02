@@ -1,9 +1,9 @@
 import type { Cents, CreditCard, ISODate, Transaction, YearMonth } from './types';
-import { addMonths } from './dates';
+import { addMonths, ym } from './dates';
 import { billMonthFor } from './bills';
 import { splitInstallments } from './money';
 
-export interface CreditPurchaseInput {
+interface CreditPurchaseInput {
   amount: Cents; // total
   count: number;
   date: ISODate;
@@ -44,7 +44,7 @@ export function regenerateGroup(
 
   const head = sorted[0];
   const lastKept = kept[kept.length - 1];
-  const startBill = lastKept ? addMonths(lastKept.billMonth!, 1) : head.billMonth!;
+  const startBill = lastKept ? addMonths(lastKept.billMonth ?? ym(lastKept.date), 1) : (head.billMonth ?? ym(head.date));
   const groupId = head.installment?.groupId ?? newId();
   const keptSum = kept.reduce((s, t) => s + t.amount, 0);
   const add = splitInstallments(newTotal - keptSum, remainingCount).map((a, i): Transaction => ({

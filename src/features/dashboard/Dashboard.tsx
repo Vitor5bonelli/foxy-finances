@@ -57,8 +57,8 @@ export function Dashboard() {
         <dl class="f-hero-lines">
           <div><dt>{T.received}</dt><dd>{formatBRL(sts.incomeReceived)}</dd></div>
           <div><dt>{T.expected}</dt><dd>{formatBRL(sts.expectedIncome)}</dd></div>
-          <div><dt>{T.spent}</dt><dd>{sts.expenses > 0 ? '−' : ''}{formatBRL(sts.expenses)}</dd></div>
-          <div><dt>{T.pendingLabel}</dt><dd>{sts.pendingExpenses > 0 ? '−' : ''}{formatBRL(sts.pendingExpenses)}</dd></div>
+          <div><dt>{T.spent}</dt><dd>{formatBRL(sts.expenses)}</dd></div>
+          <div><dt>{T.pendingLabel}</dt><dd>{formatBRL(sts.pendingExpenses)}</dd></div>
         </dl>
       </section>
 

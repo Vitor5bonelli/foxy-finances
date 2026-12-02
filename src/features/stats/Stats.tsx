@@ -1,8 +1,8 @@
 import './stats.css';
 import { data, selectedMonth, today } from '../../state/store';
 import { AmountDisplay, BarChart, Button, Card, Donut, EmptyState, ListItem, MonthPicker } from '../../ui';
-import { formatBRL } from '../../domain/money';
-import { formatMonthBR, formatShortBR, ym } from '../../domain/dates';
+import { formatBRL, formatPct } from '../../domain/money';
+import { formatMonthBR, formatShortBR, monthShortLabel, ym } from '../../domain/dates';
 import {
   averages, categoryBreakdown, emergencyFundMonths, futureInstallments, monthSummary, monthlySeries, spendPace, topExpenses,
 } from '../../domain/stats';
@@ -10,19 +10,17 @@ import { openQuickAdd } from '../../app/router';
 import { t } from '../../i18n/pt-BR';
 import type { Category, Cents } from '../../domain/types';
 
-const SHORT = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const UNCAT_COLOR = 'var(--chart-8)';
 
-const pct0 = (r: number) => `${Math.round(r * 100)}%`;
 const pct1 = (r: number | null) =>
-  r === null || !Number.isFinite(r) ? '—' : `${(r * 100).toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  r === null || !Number.isFinite(r) ? '—' : formatPct(r, 1);
 const money = (c: Cents) => (c > 0 && Number.isFinite(c) ? formatBRL(c) : '—');
 
 function Delta({ amount, prev }: { amount: Cents; prev: Cents }) {
-  if (prev <= 0) return <span class="fs-delta">{t.stats.newCategory}</span>;
+  if (prev <= 0) return <span class="f-badge" title={t.stats.newCategoryHint} aria-label={t.stats.newCategoryHint}>{t.stats.newCategory}</span>;
   if (amount === prev) return <span class="fs-delta">{t.stats.same}</span>;
   const up = amount > prev;
-  const p = pct0(Math.abs(amount - prev) / prev);
+  const p = formatPct(Math.abs(amount - prev) / prev);
   if (p === '0%') return <span class="fs-delta">{t.stats.same}</span>;
   return (
     <span class={`fs-delta ${up ? 'fs-delta-up' : 'fs-delta-down'}`} aria-label={up ? t.stats.upVs(p) : t.stats.downVs(p)}>
@@ -83,7 +81,7 @@ export function Stats() {
                     icon={m.icon}
                     color={m.color}
                     title={m.name}
-                    subtitle={`${pct0(b.share)} · ${formatBRL(b.amount)}`}
+                    subtitle={`${formatPct(b.share)} · ${formatBRL(b.amount)}`}
                     right={<span class="fs-right"><Delta amount={b.amount} prev={b.prevAmount} /></span>}
                   />
                 </div>
@@ -100,7 +98,7 @@ export function Stats() {
         </div>
         <BarChart
           groups={series.map((s) => ({
-            label: SHORT[Number(s.month.slice(5, 7)) - 1],
+            label: monthShortLabel(s.month, false),
             values: [{ value: s.income, color: 'var(--income)' }, { value: s.expenses, color: 'var(--expense)' }],
           }))}
         />

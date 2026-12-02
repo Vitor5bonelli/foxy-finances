@@ -11,7 +11,7 @@ export const papel: Theme = {
     border: '#e2d8c4',
     text: '#2a2118',
     'text-muted': '#6b5d4d',
-    primary: '#b84a0b',
+    primary: '#ad4509',
     'primary-contrast': '#ffffff',
     success: '#1f7a43',
     warning: '#9a6200',

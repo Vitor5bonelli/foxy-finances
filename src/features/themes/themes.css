@@ -18,4 +18,10 @@
   display: grid; place-items: center; padding: 0;
   background: var(--surface-2); color: var(--text); border: 1px solid var(--border);
 }
+.f-logo-del::before { content: ""; position: absolute; inset: -8px; border-radius: 50%; }
 .f-logo { object-fit: contain; }
+
+/* theme picker (Themes + Onboarding): 3 columns */
+.f-theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.f-theme-grid > * { min-width: 0; padding: 10px; }
+.f-theme-grid > * > span:last-child { flex-direction: column; align-items: flex-start; }

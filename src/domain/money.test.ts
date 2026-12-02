@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatBRL, parseBRL, splitInstallments, MAX_CENTS } from './money';
+import { formatBRL, parseBRL, splitInstallments, MAX_CENTS, isValidAmount, formatPct } from './money';
 
 const n = (s: string) => s.replace(/\s/g, ' ');
 
@@ -40,5 +40,26 @@ describe('splitInstallments', () => {
     for (const [t, c] of [[1, 3], [99999, 7], [100, 12]]) {
       expect(splitInstallments(t, c).reduce((a, b) => a + b, 0)).toBe(t);
     }
+  });
+});
+
+describe('isValidAmount', () => {
+  it('accepts 1..MAX_CENTS only', () => {
+    expect(isValidAmount(0)).toBe(false);
+    expect(isValidAmount(-1)).toBe(false);
+    expect(isValidAmount(1)).toBe(true);
+    expect(isValidAmount(MAX_CENTS)).toBe(true);
+    expect(isValidAmount(MAX_CENTS + 1)).toBe(false);
+  });
+});
+
+describe('formatPct', () => {
+  it('rounds to whole percent by default', () => {
+    expect(formatPct(0.456)).toBe('46%');
+    expect(formatPct(0)).toBe('0%');
+  });
+  it('supports decimals with pt-BR separator', () => {
+    expect(formatPct(0.4567, 1)).toBe('45,7%');
+    expect(formatPct(0.5, 1)).toBe('50,0%');
   });
 });

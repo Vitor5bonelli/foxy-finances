@@ -2,7 +2,7 @@ import type { Budget, Cents, Goal, GoalContribution, ISODate, Transaction, YearM
 import { addMonths, dayOfMonth, daysInMonth, lastNMonths, ym } from './dates';
 import { cashFlowExpenses, cashFlowMonth, sumAmounts } from './cashflow';
 
-export interface MonthSummary { income: Cents; expenses: Cents; savings: Cents; savingsRate: number | null }
+interface MonthSummary { income: Cents; expenses: Cents; savings: Cents; savingsRate: number | null }
 
 export function monthSummary(txs: Transaction[], month: YearMonth): MonthSummary {
   const income = sumAmounts(txs.filter((t) => t.type === 'income' && cashFlowMonth(t) === month));

@@ -11,8 +11,9 @@
 .f-hero-lines div { display: flex; flex-direction: column; }
 .f-hero-lines dt { font-size: 0.75rem; color: var(--text-muted); }
 .f-hero-lines dd { font-size: 0.9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.f-split { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.f-split > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.f-split { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; align-items: end; }
+.f-split > div { display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; min-width: 0; }
+.f-split .f-muted { line-height: 1.2; font-size: 0.8rem; }
 .f-split .f-amount { font-size: 1.05rem; }
 .f-bill { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .f-bill > div { display: flex; flex-direction: column; gap: 2px; }

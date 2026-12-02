@@ -3,7 +3,7 @@ import type { AppData, Settings } from '../domain/types';
 import { newId } from '../domain/ids';
 import { createSeedData } from './seed';
 
-export type StoreName = 'accounts' | 'cards' | 'categories' | 'transactions' | 'recurring' | 'budgets' | 'goals' | 'goalContributions';
+type StoreName = 'accounts' | 'cards' | 'categories' | 'transactions' | 'recurring' | 'budgets' | 'goals' | 'goalContributions';
 
 const DB_NAME = 'foxy-finances';
 const SETTINGS_KEY = 'settings';
@@ -110,7 +110,7 @@ export async function requestPersist(): Promise<boolean> {
   }
 }
 
-export type StoreChanges = Partial<Record<StoreName, { puts?: unknown[]; removeKeys?: string[] }>>;
+type StoreChanges = Partial<Record<StoreName, { puts?: unknown[]; removeKeys?: string[] }>>;
 
 /** Applies puts and removals across stores in ONE readwrite transaction (all or nothing). */
 export async function applyChanges(changes: StoreChanges): Promise<void> {

@@ -15,7 +15,7 @@ function NavLink({ href, icon, label }: { href: string; icon: string; label: str
 
 export function BottomNav() {
   return (
-    <nav class="f-nav" aria-label="Navegação principal">
+    <nav class="f-nav" aria-label={t.nav.primary}>
       <NavLink href="/" icon="home" label={t.nav.home} />
       <NavLink href="/extrato" icon="list" label={t.nav.transactions} />
       <button type="button" class="f-nav-add" aria-label={t.nav.add} onClick={() => openQuickAdd()}>

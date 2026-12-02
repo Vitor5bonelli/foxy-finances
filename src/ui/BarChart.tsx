@@ -11,7 +11,7 @@ export function BarChart({ groups, height = 140 }: { groups: Group[]; height?: n
           const bw = (gw * 0.7) / Math.max(1, g.values.length);
           const x0 = gi * gw + gw * 0.15;
           return g.values.map((v, vi) => {
-            const h = max > 0 && v.value > 0 ? Math.max(2, (v.value / max) * (height - 4)) : 0;
+            const h = max > 0 && v.value > 0 ? Math.max(2, (v.value / max) * (height - 4)) : 1;
             return <rect x={x0 + vi * bw + 0.3} y={height - 1 - h} width={Math.max(0, bw - 0.6)} height={h} rx="0.8" fill={v.color} />;
           });
         })}

@@ -55,6 +55,17 @@ export function formatMonthBR(m: YearMonth): string {
   return `${MONTHS_LONG[mo - 1]} de ${y}`;
 }
 
+/** Full month name, e.g. "março". */
+export function monthName(m: YearMonth): string {
+  return MONTHS_LONG[monthParts(m)[1] - 1];
+}
+
+/** Short month label, e.g. "mar." (or "mar" with withDot=false). */
+export function monthShortLabel(m: YearMonth, withDot = true): string {
+  const s = MONTHS_SHORT[monthParts(m)[1] - 1];
+  return withDot || s === undefined ? s : s.replace('.', '');
+}
+
 export function dayOfMonth(d: ISODate): number {
   return parts(d)[2];
 }

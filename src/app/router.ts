@@ -2,7 +2,7 @@ import { signal } from '@preact/signals';
 import type { ExpenseInput } from '../state/actions';
 import type { TxType } from '../domain/types';
 
-export const ROUTES = [
+const ROUTES = [
   '/', '/extrato', '/analises', '/mais', '/mais/cartao', '/mais/orcamentos', '/mais/metas', '/mais/recorrentes',
   '/mais/contas', '/mais/categorias', '/mais/temas', '/mais/backup', '/onboarding',
 ] as const;
@@ -25,7 +25,7 @@ if (typeof window !== 'undefined') {
   window.addEventListener('hashchange', () => { route.value = read(); });
 }
 
-export type QuickAddPrefill = Partial<ExpenseInput> & { type?: TxType };
+type QuickAddPrefill = Partial<ExpenseInput> & { type?: TxType };
 
 export const quickAddOpen = signal(false);
 export const quickAddPrefill = signal<QuickAddPrefill | undefined>(undefined);

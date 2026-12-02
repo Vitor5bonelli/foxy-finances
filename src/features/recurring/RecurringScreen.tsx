@@ -5,7 +5,7 @@ import { ScreenHeader } from '../more/ScreenHeader';
 import { deleteRecurring, upsertRecurring } from '../../state/actions';
 import { data } from '../../state/store';
 import { sortAccounts, sortCategories } from '../../state/selectors';
-import { MAX_CENTS } from '../../domain/money';
+import { isValidAmount } from '../../domain/money';
 import { newId } from '../../domain/ids';
 import type { Method, Recurring } from '../../domain/types';
 import { t } from '../../i18n/pt-BR';
@@ -38,7 +38,7 @@ function RecurringForm({ item, onDone, onRemove }: { item: Recurring | null; onD
   const accountList = isIncome ? accounts : accounts.filter((a) => a.type === (method === 'cash' ? 'cash' : 'bank'));
   const accountValue = accountList.some((a) => a.id === accountId) ? accountId : accountList[0]?.id ?? '';
   const cardMissing = isCredit && !d.cards.some((c) => c.id === cardId);
-  const valid = amount > 0 && amount <= MAX_CENTS && categoryId !== '' && day >= 1 && day <= 31 && !cardMissing && (isCredit || accountValue !== '');
+  const valid = isValidAmount(amount) && categoryId !== '' && day >= 1 && day <= 31 && !cardMissing && (isCredit || accountValue !== '');
 
   const changeType = (next: Kind) => {
     setType(next);

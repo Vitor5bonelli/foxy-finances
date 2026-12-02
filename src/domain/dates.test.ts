@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   todayISO, ym, addMonths, daysInMonth, clampDay, lastNMonths,
-  formatDateBR, formatShortBR, formatMonthBR, dayOfMonth,
+  formatDateBR, formatShortBR, formatMonthBR, dayOfMonth, monthName, monthShortLabel,
 } from './dates';
 
 describe('dates', () => {
@@ -30,5 +30,8 @@ describe('dates', () => {
     expect(formatDateBR('2026-12-05')).toBe('05/12/2026');
     expect(formatShortBR('2026-12-05')).toBe('5 de dez.');
     expect(formatMonthBR('2026-12')).toBe('dezembro de 2026');
+    expect(monthName('2026-03')).toBe('março');
+    expect(monthShortLabel('2026-12')).toBe('dez.');
+    expect(monthShortLabel('2026-12', false)).toBe('dez');
   });
 });

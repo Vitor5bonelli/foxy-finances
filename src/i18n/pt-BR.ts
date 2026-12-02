@@ -1,4 +1,5 @@
 export const t = {
+  appName: 'Foxy Finances',
   common: {
     cancel: 'Cancelar',
     save: 'Salvar',
@@ -23,6 +24,7 @@ export const t = {
     add: 'Adicionar',
     stats: 'Análises',
     more: 'Mais',
+    primary: 'Navegação principal',
   },
   add: {
     title: 'Novo lançamento',
@@ -54,7 +56,6 @@ export const t = {
     soon: 'Em breve',
     loadErrorHint: 'Feche e abra o app novamente ou recarregue a página. Seus dados não foram alterados.',
     reload: 'Recarregar',
-    loading: 'Carregando…',
     screens: {
       '/': 'Início', '/extrato': 'Extrato', '/analises': 'Análises', '/mais': 'Mais', '/mais/cartao': 'Cartão',
       '/mais/orcamentos': 'Orçamentos', '/mais/metas': 'Metas', '/mais/recorrentes': 'Recorrentes', '/mais/contas': 'Contas',
@@ -144,6 +145,7 @@ export const t = {
     noCategory: 'Sem categoria',
     totalSpent: 'gastos no mês',
     newCategory: 'novo',
+    newCategoryHint: 'Sem gastos nesta categoria no mês anterior',
     same: 'igual',
     upVs: (pct: string) => `Gastou ${pct} a mais que no mês passado`,
     downVs: (pct: string) => `Gastou ${pct} a menos que no mês passado`,
@@ -222,7 +224,6 @@ export const t = {
     emergency: 'Reserva de emergência',
     save: 'Guardar',
     withdraw: 'Retirar',
-    contribTitle: (name: string) => `${name}`,
     insufficient: (available: string) => `Saldo insuficiente. Disponível: ${available}`,
     newTitle: 'Nova meta',
     editTitle: 'Editar meta',
@@ -387,7 +388,6 @@ export const t = {
     storage: 'Armazenamento',
     persisted: 'Armazenamento protegido',
     notPersisted: 'Armazenamento não garantido — faça backups',
-    about: 'Sobre',
     version: (v: string) => `Foxy Finances · versão ${v}`,
     back: 'Voltar para Mais',
   },
